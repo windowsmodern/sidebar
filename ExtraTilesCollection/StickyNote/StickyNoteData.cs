@@ -58,6 +58,9 @@ namespace WindowsModern.StickyNote
 		private bool _isFlat = false;
 		private Point _pos;
 		private Size _size;
+		private byte [] _record;
+		private bool _topmost = false;
+		private bool _isShow = false;
 		public string FilePath
 		{
 			get { return _filePath; }
@@ -88,7 +91,7 @@ namespace WindowsModern.StickyNote
 			set
 			{
 				_dateTime = value;
-				OnPropertyChanged (nameof (DateTime));
+				OnPropertyChanged (nameof (NoteDateTime));
 			}
 		}
 		public DrawingColor BackgroundColor
@@ -126,6 +129,21 @@ namespace WindowsModern.StickyNote
 				_size = value;
 				OnPropertyChanged (nameof (Size));
 			}
+		}
+		public byte [] Record
+		{
+			get { return _record; }
+			set { _record = value; OnPropertyChanged (nameof (Record)); }
+		}
+		public bool Topmost
+		{
+			get { return _topmost; }
+			set { _topmost = value; OnPropertyChanged (nameof (Topmost)); }
+		}
+		public bool IsShow
+		{
+			get { return _isShow; }
+			set { _isShow = value; OnPropertyChanged (nameof (IsShow)); }
 		}
 		private HashSet<PropertyChangedEventHandler> changedHandlers = new HashSet<PropertyChangedEventHandler> ();
 		private object changedEventLock = new object ();

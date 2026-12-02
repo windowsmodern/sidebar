@@ -8,36 +8,41 @@
              mc:Ignorable="d" 
              d:DesignHeight="300" d:DesignWidth="300"
 			 Loaded="UserControl_Loaded" Unloaded="UserControl_Unloaded">
+	<UserControl.Resources>
+		<x:Static x:Key="StringResources" Member="local:StringResourceConverter.Instance" />
+	</UserControl.Resources>
 	<Grid Margin="10,3,9,1">
 		<Button Name="FolderButtonHidden" Style="{DynamicResource TileStickyNoteFolderButton}" HorizontalAlignment="Left" Visibility="Hidden" VerticalAlignment="Top"></Button>
 		<Popup Name="NewButtonPopup" StaysOpen="False" PlacementTarget="{Binding ElementName=NewButton}" Placement="Left">
 			<Border Style="{DynamicResource TileStickyNotePopupBackground}">
 				<StackPanel Orientation="Horizontal">
-					<Button Name="NewButtonYellow" Style="{DynamicResource TileStickyNotePopupNewButtonYellow}" Click="NewButton_CommandButtonClick"></Button>
-					<Button Name="NewButtonRed" Style="{DynamicResource TileStickyNotePopupNewButtonRed}" Click="NewButton_CommandButtonClick"></Button>
-					<Button Name="NewButtonGreen" Style="{DynamicResource TileStickyNotePopupNewButtonGreen}" Click="NewButton_CommandButtonClick"></Button>
-					<Button Name="NewButtonBlue" Style="{DynamicResource TileStickyNotePopupNewButtonBlue}" Click="NewButton_CommandButtonClick"></Button>
-					<Button Name="NewButtonWhite" Style="{DynamicResource TileStickyNotePopupNewButtonWhite}" Click="NewButton_CommandButtonClick"></Button>
+					<Button Name="NewButtonYellow" Style="{DynamicResource TileStickyNotePopupNewButtonYellow}" Click="NewButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_NEW_YELLOW', Converter={StaticResource StringResources}}"></Button>
+					<Button Name="NewButtonRed" Style="{DynamicResource TileStickyNotePopupNewButtonRed}" Click="NewButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_NEW_PINK', Converter={StaticResource StringResources}}"></Button>
+					<Button Name="NewButtonGreen" Style="{DynamicResource TileStickyNotePopupNewButtonGreen}" Click="NewButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_NEW_GREEN', Converter={StaticResource StringResources}}"></Button>
+					<Button Name="NewButtonBlue" Style="{DynamicResource TileStickyNotePopupNewButtonBlue}" Click="NewButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_NEW_BLUE', Converter={StaticResource StringResources}}"></Button>
+					<Button Name="NewButtonWhite" Style="{DynamicResource TileStickyNotePopupNewButtonWhite}" Click="NewButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_NEW_WHITE', Converter={StaticResource StringResources}}"></Button>
 				</StackPanel>
 			</Border>
 		</Popup>
 		<Popup Name="SnipButtonPopup" StaysOpen="False" PlacementTarget="{Binding ElementName=SnipButton}" Placement="Left">
 			<Border Style="{DynamicResource TileStickyNotePopupBackground}">
 				<StackPanel Orientation="Horizontal">
-					<Button Name="SnipButtonFreeform" Style="{DynamicResource TileStickyNotePopupSnipButtonFreeform}" Click="SnipButton_CommandButtonClick"></Button>
-					<Button Name="SnipButtonRect" Style="{DynamicResource TileStickyNotePopupSnipButtonRectangle}" Click="SnipButton_CommandButtonClick"></Button>
-					<Button Name="SnipButtonWindow" Style="{DynamicResource TileStickyNotePopupSnipButtonWindow}" Click="SnipButton_CommandButtonClick"></Button>
-					<Button Name="SnipButtonFull" Style="{DynamicResource TileStickyNotePopupSnipButtonFullScreen}" Click="SnipButton_CommandButtonClick"></Button>
+					<Button Name="SnipButtonFreeform" Style="{DynamicResource TileStickyNotePopupSnipButtonFreeform}" Click="SnipButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_SNIP_FREEFORM', Converter={StaticResource StringResources}}"></Button>
+					<Button Name="SnipButtonRect" Style="{DynamicResource TileStickyNotePopupSnipButtonRectangle}" Click="SnipButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_SNIP_RECTANGLE', Converter={StaticResource StringResources}}"></Button>
+					<Button Name="SnipButtonWindow" Style="{DynamicResource TileStickyNotePopupSnipButtonWindow}" Click="SnipButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_SNIP_WINDOW', Converter={StaticResource StringResources}}"></Button>
+					<Button Name="SnipButtonFull" Style="{DynamicResource TileStickyNotePopupSnipButtonFullScreen}" Click="SnipButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_SNIP_FULLSCREEN', Converter={StaticResource StringResources}}"></Button>
 				</StackPanel>
 			</Border>
 		</Popup>
 		<DockPanel>
 			<WrapPanel Name="ControlContentContainer" Orientation="Vertical" DockPanel.Dock="Left" Margin="0,0,4,0" SizeChanged="ControlContentContainer_SizeChanged">
-				<sbn:FoldOptionsButton Name="NewButton" Style="{DynamicResource TileStickyNoteTileFoldButton}" CommandButtonContent="{DynamicResource TileStickyNoteNewButtonContent}" HorizontalAlignment="Left" Margin="0,0,0,1" OptionsButtonClick="NewButton_OptionsButtonClick" CommandButtonClick="NewButton_CommandButtonClick"></sbn:FoldOptionsButton>
-				<sbn:FoldOptionsButton Name="SnipButton" Style="{DynamicResource TileStickyNoteTileFoldButton}" CommandButtonContent="{DynamicResource TileStickyNoteSnipButtonContent}" HorizontalAlignment="Left"  Margin="0,0,0,1" OptionsButtonClick="SnipButton_OptionsButtonClick" CommandButtonClick="SnipButton_CommandButtonClick"></sbn:FoldOptionsButton>
-				<Button Name="FolderButton" Style="{DynamicResource TileStickyNoteFolderButton}" HorizontalAlignment="Left" Visibility="Collapsed"></Button>
+				<sbn:FoldOptionsButton Name="NewButton" Style="{DynamicResource TileStickyNoteTileNewButton}" HorizontalAlignment="Left" Margin="0,0,0,1" OptionsButtonClick="NewButton_OptionsButtonClick" CommandButtonClick="NewButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_NEW', Converter={StaticResource StringResources}}"></sbn:FoldOptionsButton>
+				<sbn:FoldOptionsButton Name="SnipButton" Style="{DynamicResource TileStickyNoteTileSnipButton}" HorizontalAlignment="Left"  Margin="0,0,0,1" OptionsButtonClick="SnipButton_OptionsButtonClick" CommandButtonClick="SnipButton_CommandButtonClick" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_SNIP', Converter={StaticResource StringResources}}"></sbn:FoldOptionsButton>
+				<Button Name="FolderButton" Style="{DynamicResource TileStickyNoteFolderButton}" HorizontalAlignment="Left" Visibility="Collapsed" Click="FolderButton_Click" ToolTip="{Binding Source='TILE_STICKYNOTE_TILE_FOLDER', Converter={StaticResource StringResources}}"></Button>
 			</WrapPanel>
-			<Grid DockPanel.Dock="Right" Style="{DynamicResource TileStickyNoteTileNote}"></Grid>
+			<Grid Name="NoteContentContainer" DockPanel.Dock="Right" Style="{DynamicResource TileStickyNoteTileNote}" SizeChanged="NoteContentContainer_SizeChanged">
+				<Image Name="ContentScreenshot" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top"></Image>
+			</Grid>
 		</DockPanel>
 	</Grid>
 </UserControl>

@@ -1364,9 +1364,11 @@ namespace Sidebar
 			Width = cc.Width;
 			TaskbarTiles.ItemsSource = null;
 			UpdateLayout ();
-			if (cc.OccupyWorkingArea) appBar.Register ();
-			RefreshWndPos ();
-			ReshowSidebarView ();
+			TimeoutExtensions.SetTimeout (this, () => {
+				if (cc.OccupyWorkingArea) appBar.Register ();
+				RefreshWndPos ();
+				ReshowSidebarView ();
+			});
 		}
 		private void RefreshTaskbarTileItems ()
 		{

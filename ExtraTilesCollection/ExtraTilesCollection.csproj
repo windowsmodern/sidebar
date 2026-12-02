@@ -32,11 +32,16 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="NAudio, Version=1.10.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\NAudio.1.10.0\lib\net35\NAudio.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="PresentationBuildTasks" />
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
     <Reference Include="PresentationFramework.Theme, Version=1.0.13.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\Win32ThemeStyle.WPF.1.0.19\lib\net40\PresentationFramework.Theme.dll</HintPath>
+      <HintPath>..\packages\Win32ThemeStyle.WPF.1.0.25\lib\net40\PresentationFramework.Theme.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="System" />
@@ -50,7 +55,7 @@
     <Reference Include="System.Data" />
     <Reference Include="System.Xml" />
     <Reference Include="ThemeExplorer.Core, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\Win32ThemeStyle.WPF.1.0.19\lib\net40\ThemeExplorer.Core.dll</HintPath>
+      <HintPath>..\packages\Win32ThemeStyle.WPF.1.0.25\lib\net40\ThemeExplorer.Core.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="UIAutomationProvider" />
@@ -58,6 +63,10 @@
     <Reference Include="WindowsFormsIntegration" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="CallerMemberName.cs" />
+    <Compile Include="StickyNote\AudioRecordPlay.cs" />
+    <Compile Include="StickyNote\Config.cs" />
+    <Compile Include="StickyNote\FileName.cs" />
     <Compile Include="StickyNote\NoteContentPanel.cs" />
     <Compile Include="StickyNote\MaskRegionHelper.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -71,10 +80,13 @@
       <DependentUpon>StickyNoteBubble.xaml</DependentUpon>
     </Compile>
     <Compile Include="StickyNote\StickyNoteData.cs" />
+    <Compile Include="StickyNote\StickyNoteManager.cs" />
     <Compile Include="StickyNote\Tile.cs" />
     <Compile Include="StickyNote\TilePanel.xaml.cs">
       <DependentUpon>TilePanel.xaml</DependentUpon>
     </Compile>
+    <Compile Include="StickyNote\UIExtra.cs" />
+    <Compile Include="StickyNote\XmlSerialize.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Native\Native.csproj">
@@ -99,6 +111,7 @@
   <ItemGroup>
     <Content Include="Locale.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <SubType>Designer</SubType>
     </Content>
     <Content Include="Manifest.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Windows;
@@ -24,21 +25,75 @@ namespace WindowsModern.StickyNote
 	public partial class StickyNoteBubble: Window, IWin32WindowInterop, IWindowInterop
 	{
 		bool layeredTransparency = false;
+		AudioRecordPlay recoder;
+		private DispatcherTimer updateContentTimer = new DispatcherTimer ();
+		bool deletingNote = false;
 		public StickyNoteBubble ()
 		{
 			layeredTransparency = DWMAPI.IsElderWindows () && !(Tile.Instance?.Features?.Config?.ForceTransparency ?? false);
 			InitializeComponent ();
 			if (layeredTransparency) AllowsTransparency = false;
+			updateContentTimer.Interval = TimeSpan.FromMilliseconds (250);
+			updateContentTimer.Tick += UpdateContentTimer_Tick;
 			InteropHelper = new WindowInteropHelper (this);
+			recoder = new AudioRecordPlay ();
 			var colorObj = TryFindResource ("TileStickyNoteFillDefault");
 			if (colorObj == null) colorObj = Color.FromRgb (0xFB, 0xF7, 0xCB);
 			var initStoreData = new StickyNoteStoreData () {
 				BackgroundColor = ((Color)colorObj).ToDrawingColor () ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB)
 			};
 			NoteStoreData = initStoreData;
+			PlayButton.IsEnabled = RecordButton.IsEnabled = recoder.IsRecordingSupported;
+			recoder.PositionChanged += Recoder_PositionChanged;
+			recoder.PropertyChanged += Recoder_PropertyChanged;
+			recoder.StatusChanged += Recoder_StatusChanged;
+			PlayButton.IsEnabled = recoder.RecordedAudio != null;
+			RecordAudioSlider.IsEnabled = !(recoder.AudioMode == AudioMode.Record || recoder.State == AudioPlayState.Stopped || recoder.AudioMode == AudioMode.None);
+		}
+		private void Recoder_StatusChanged (object sender, EventArgs e)
+		{
+			var playBtnStyle = "TileStickyNoteBubblePlayButton";
+			var recordBtnStyle = "TileStickyNoteBubbleRecordButton";
+			RecordAudioSlider.IsEnabled = !(recoder.AudioMode == AudioMode.Record || recoder.State == AudioPlayState.Stopped || recoder.AudioMode == AudioMode.None);
+			PlayButton.IsEnabled = recoder.RecordedAudio != null;
+			if (recoder.State == AudioPlayState.Playing)
+			{
+				RecordAudioSlider.Maximum = recoder.TotalLength.TotalSeconds;
+			}
+			else if (recoder.State == AudioPlayState.Recording)
+			{
+				RecordAudioSlider.Maximum = 15;
+			}
+			switch (recoder.State)
+			{
+				case AudioPlayState.Recording:
+				case AudioPlayState.Playing:
+					playBtnStyle = "TileStickyNoteBubblePauseButton";
+					recordBtnStyle = "TileStickyNoteBubbleStopButton";
+					break;
+				case AudioPlayState.Paused:
+					recordBtnStyle = "TileStickyNoteBubbleStopButton";
+					break;
+				case AudioPlayState.Stopped:
+					break;
+			}
+			PlayButton.SetResourceReference (StyleProperty, playBtnStyle);
+			RecordButton.SetResourceReference (StyleProperty, recordBtnStyle);
+			ResetRecordButtonImagesColoredStatus (PlayButton, RecordButton);
+			UpdateRecordButtonImages (PlayButton, RecordButton);
+		}
+		private void Recoder_PropertyChanged (object sender, System.ComponentModel.PropertyChangedEventArgs e)
+		{
+		}
+		private void UpdateContentTimer_Tick (object sender, EventArgs e)
+		{
+			updateContentTimer?.Stop ();
+			SaveStoreDataImmediately ();
 		}
 		public void OnThemeChanged ()
 		{
+			ResetMenuImageItemsColordStatus (DeleteItem, RecordItem, KbdPenItem);
+			ResetRecordButtonImagesColoredStatus (RecordButton, PlayButton);
 			UpdateImages ();
 		}
 		private StickyNoteStoreData noteStoreData;
@@ -47,8 +102,71 @@ namespace WindowsModern.StickyNote
 			get { return noteStoreData; }
 			set
 			{
+				if (noteStoreData != null) noteStoreData.PropertyChanged -= NoteStoreData_PropertyChanged;
 				noteStoreData = value;
+				ContentPanel.ContentData = noteStoreData?.Content;
+				recoder.RecordedAudio = noteStoreData?.Record;
+				PlayButton.IsEnabled = recoder.RecordedAudio != null;
 				UpdateImages ();
+				UpdateDisplay ();
+				if (noteStoreData != null) noteStoreData.PropertyChanged += NoteStoreData_PropertyChanged;
+			}
+		}
+		private void UpdateDisplay ()
+		{
+			noteStoreData.IsShow = true;
+			if (noteStoreData.NoteDateTime == null)
+			{
+				NoteTitle.Text = null;
+				Title = Tile.Instance.Region.StringResources.SuitableResource ("TILE_STICKYNOTE_BUBBLE_NEWSTICKY");
+			}
+			else
+			{
+				NoteTitle.Text = noteStoreData.NoteDateTime.Value.ToLocalTime ().ToString ("g", CultureInfo.CurrentCulture.DateTimeFormat);
+				Title = Tile.DataManager.GetDataFileName (noteStoreData);
+				Left = noteStoreData.Position.X;
+				Top = noteStoreData.Position.Y;
+				Width = noteStoreData.Size.Width;
+				Height = noteStoreData.Size.Height;
+				if ((noteStoreData.Record?.Length ?? 0) > 0)
+					RecordItem.IsChecked = true;
+			}
+			Topmost = noteStoreData.Topmost;
+		}
+		private void NoteStoreData_PropertyChanged (object sender, System.ComponentModel.PropertyChangedEventArgs e)
+		{
+			switch (e.PropertyName)
+			{
+				case nameof (noteStoreData.NoteDateTime):
+					if (noteStoreData.NoteDateTime == null)
+					{
+						NoteTitle.Text = null;
+						Title = Tile.Instance.Region.StringResources.SuitableResource ("TILE_STICKYNOTE_BUBBLE_NEWSTICKY");
+					}
+					else
+					{
+						NoteTitle.Text = noteStoreData.NoteDateTime.Value.ToLocalTime ().ToString ("g", CultureInfo.CurrentCulture.DateTimeFormat);
+						Title = Tile.DataManager.GetDataFileName (noteStoreData) ?? Tile.Instance.Region.StringResources.SuitableResource ("TILE_STICKYNOTE_BUBBLE_NEWSTICKY");
+					}
+					break;
+				case nameof (noteStoreData.Topmost):
+					Topmost = noteStoreData.Topmost;
+					break;
+				case nameof (noteStoreData.BackgroundColor):
+					UpdateImages ();
+					break;
+				case nameof (noteStoreData.IsFlat):
+					UpdateImages ();
+					break;
+			}
+			switch (e.PropertyName)
+			{
+				case nameof (noteStoreData.Position):
+				case nameof (noteStoreData.Size):
+					break;
+				default:
+					if (!deletingNote) SaveStoreData ();
+					break;
 			}
 		}
 		public HWND HWnd => Handle;
@@ -70,7 +188,11 @@ namespace WindowsModern.StickyNote
 			var grayDiveder = TryFindResource ("TileStickyNoteBubbleMenuItemDividerImage") as ImageSource;
 			var colorDivider = ImageColorMapper.MapImageColors (grayDiveder, drawingColor);
 			DividerItem.Header = colorDivider;
+			var grayRecordTray = TryFindResource ("TileStickyNoteBubbleRecordTrayImage") as ImageSource;
+			var colorRecordTray = ImageColorMapper.MapImageColors (grayRecordTray, drawingColor);
+			RecordButtonTray.Source = colorRecordTray;
 			UpdateMenuImageItems (DeleteItem, RecordItem, KbdPenItem);
+			UpdateRecordButtonImages (PlayButton, RecordButton);
 		}
 		private void UpdateMenuImageItems (params MenuItem [] mis)
 		{
@@ -78,7 +200,9 @@ namespace WindowsModern.StickyNote
 			foreach (var mi in mis)
 			{
 				var background = mi?.Template?.FindName ("PART_Background", mi) as HackButton;
+				var toggleBackground = mi?.Template?.FindName ("PART_Background", mi) as HackToggleButton;
 				var foreground = mi?.Template?.FindName ("PART_Foreground", mi) as HackButton;
+				var toggleForeground = mi?.Template?.FindName ("PART_Foreground", mi) as HackToggleButton;
 				if (background != null)
 				{
 					var isColored = background.Tag is bool && (bool)background.Tag;
@@ -92,6 +216,24 @@ namespace WindowsModern.StickyNote
 						background.DisabledSource = ImageColorMapper.MapImageColors (background.DisabledSource, drawingColor);
 					}
 				}
+				if (toggleBackground != null)
+				{
+					var isColored = toggleBackground.Tag is bool && (bool)toggleBackground.Tag;
+					if (!isColored)
+					{
+						toggleBackground.Tag = true;
+						toggleBackground.NormalSource = ImageColorMapper.MapImageColors (toggleBackground.NormalSource, drawingColor);
+						toggleBackground.HoverSource = ImageColorMapper.MapImageColors (toggleBackground.HoverSource, drawingColor);
+						toggleBackground.ActiveSource = ImageColorMapper.MapImageColors (toggleBackground.ActiveSource, drawingColor);
+						toggleBackground.FocusSource = ImageColorMapper.MapImageColors (toggleBackground.FocusSource, drawingColor);
+						toggleBackground.DisabledSource = ImageColorMapper.MapImageColors (toggleBackground.DisabledSource, drawingColor);
+						toggleBackground.CheckedNormalSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedNormalSource, drawingColor);
+						toggleBackground.CheckedHoverSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedHoverSource, drawingColor);
+						toggleBackground.CheckedActiveSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedActiveSource, drawingColor);
+						toggleBackground.CheckedFocusSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedFocusSource, drawingColor);
+						toggleBackground.CheckedDisabledSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedDisabledSource, drawingColor);
+					}
+				}
 				if (foreground != null)
 				{
 					var isColored = foreground.Tag is bool && (bool)foreground.Tag;
@@ -100,6 +242,86 @@ namespace WindowsModern.StickyNote
 						foreground.Tag = true;
 						foreground.NormalSource = ImageColorMapper.MapImageColors (foreground.NormalSource, drawingColor);
 					}
+				}
+				if (toggleForeground != null)
+				{
+					var isColored = toggleForeground.Tag is bool && (bool)toggleForeground.Tag;
+					if (!isColored)
+					{
+						toggleForeground.Tag = true;
+						toggleForeground.NormalSource = ImageColorMapper.MapImageColors (toggleForeground.NormalSource, drawingColor);
+					}
+				}
+			}
+		}
+		private void ResetMenuImageItemsColordStatus (params MenuItem [] mis)
+		{
+			var drawingColor = noteStoreData?.BackgroundColor ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB);
+			foreach (var mi in mis)
+			{
+				var background = mi?.Template?.FindName ("PART_Background", mi) as HackButton;
+				var toggleBackground = mi?.Template?.FindName ("PART_Background", mi) as HackToggleButton;
+				var foreground = mi?.Template?.FindName ("PART_Foreground", mi) as HackButton;
+				var toggleForeground = mi?.Template?.FindName ("PART_Foreground", mi) as HackToggleButton;
+				if (background != null)
+				{
+					background.Tag = null;
+				}
+				if (toggleBackground != null)
+				{
+					toggleBackground.Tag = null;
+				}
+				if (foreground != null)
+				{
+					foreground.Tag = null;
+				}
+				if (toggleForeground != null)
+				{
+					toggleForeground.Tag = null;
+				}
+			}
+		}
+		private void UpdateRecordButtonImages (params Button [] btns)
+		{
+			var drawingColor = noteStoreData?.BackgroundColor ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB);
+			foreach (var btn in btns)
+			{
+				var background = btn?.Template?.FindName ("PART_Background", btn) as Image;
+				var foreground = btn?.Template?.FindName ("PART_Foreground", btn) as HackButton;
+				if (background != null)
+				{
+					var isColored = background.Tag is bool && (bool)background.Tag;
+					if (!isColored)
+					{
+						background.Tag = true;
+						background.Source = ImageColorMapper.MapImageColors (background.Source, drawingColor);
+					}
+				}
+				if (foreground != null)
+				{
+					var isColored = foreground.Tag is bool && (bool)foreground.Tag;
+					if (!isColored)
+					{
+						foreground.Tag = true;
+						foreground.DisabledSource = ImageColorMapper.MapImageColors (foreground.DisabledSource, drawingColor);
+					}
+				}
+			}
+		}
+		private void ResetRecordButtonImagesColoredStatus (params Button [] btns)
+		{
+			var drawingColor = noteStoreData?.BackgroundColor ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB);
+			foreach (var btn in btns)
+			{
+				var background = btn?.Template?.FindName ("PART_Background", btn) as Image;
+				var foreground = btn?.Template?.FindName ("PART_Foreground", btn) as HackButton;
+				if (background != null)
+				{
+					background.Tag = null;
+				}
+				if (foreground != null)
+				{
+					foreground.Tag = null;
 				}
 			}
 		}
@@ -110,6 +332,7 @@ namespace WindowsModern.StickyNote
 		}
 		private void CloseButton_Click (object sender, RoutedEventArgs e)
 		{
+			if (noteStoreData?.NoteDateTime != null) noteStoreData.IsShow = false;
 			try { Close (); } catch { }
 		}
 		private void ThumbSizeChanger_DragDelta (object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
@@ -138,6 +361,23 @@ namespace WindowsModern.StickyNote
 		}
 		private void Window_Closed (object sender, EventArgs e)
 		{
+			if (recoder.AudioMode == AudioMode.Play)
+			{
+				recoder.StopPlaying ();
+			}
+			else if (recoder.AudioMode == AudioMode.Record)
+			{
+				recoder.StopRecording ();
+			}
+			recoder?.Dispose ();
+			recoder = null;
+			ContentPanel.ContentData = null;
+			updateContentTimer.Tick -= UpdateContentTimer_Tick;
+			updateContentTimer.Stop ();
+			if (noteStoreData?.NoteDateTime != null)
+			{
+				SaveStoreDataImmediately ();
+			}
 			InteropHelper = null;
 			Utilities.ReleaseLargeResourcesAsync ();
 		}
@@ -151,8 +391,10 @@ namespace WindowsModern.StickyNote
 			}
 		}
 		private Dictionary<string, MaskRegionHelper.MaskRectData> _maskCache = new Dictionary<string, MaskRegionHelper.MaskRectData> ();
+		private bool? _lastIsFlat = null;
 		private void UpdateMask ()
 		{
+			if (!layeredTransparency) return;
 			if (!IsLoaded || Handle == IntPtr.Zero) return;
 			double dpiX = 1.0;
 			double dpiY = 1.0;
@@ -163,6 +405,8 @@ namespace WindowsModern.StickyNote
 				dpiY = source.CompositionTarget.TransformToDevice.M22;
 			}
 			bool isFlat = noteStoreData?.IsFlat ?? false;
+			bool isFlatChanged = _lastIsFlat != isFlat;
+			_lastIsFlat = isFlat;
 			string cacheKey = "Mask_" + isFlat + "_" + dpiX.ToString ("F2") + "_" + dpiY.ToString ("F2");
 			MaskRegionHelper.MaskRectData maskData;
 			if (!_maskCache.TryGetValue (cacheKey, out maskData))
@@ -216,15 +460,35 @@ namespace WindowsModern.StickyNote
 					});
 				}
 			}
-			IntPtr cornerRgn = MaskRegionHelper.CreateRegionFromRects (finalRects);
-			if (cornerRgn == IntPtr.Zero) return;
-			IntPtr mainRgn = MaskRegionHelper.CreateRectRgn (0, 0, w, h);
+			IntPtr mainRgn = IntPtr.Zero;
+			if (finalRects.Count > 0)
+			{
+				IntPtr cornerRgn = MaskRegionHelper.CreateRegionFromRects (finalRects);
+				if (cornerRgn != IntPtr.Zero)
+				{
+					mainRgn = MaskRegionHelper.CreateRectRgn (0, 0, w, h);
+					if (mainRgn != IntPtr.Zero)
+					{
+						MaskRegionHelper.CombineRgn (mainRgn, mainRgn, cornerRgn, MaskRegionHelper.RGN_DIFF);
+					}
+					MaskRegionHelper.DeleteObject (cornerRgn);
+				}
+			}
+			if (mainRgn == IntPtr.Zero)
+			{
+				mainRgn = MaskRegionHelper.CreateRectRgn (0, 0, w, h);
+			}
 			if (mainRgn != IntPtr.Zero)
 			{
-				MaskRegionHelper.CombineRgn (mainRgn, mainRgn, cornerRgn, MaskRegionHelper.RGN_DIFF);
-				MaskRegionHelper.SetWindowRgn (Handle, mainRgn, true);
+				if (MaskRegionHelper.SetWindowRgn (Handle, mainRgn, true) == 0)
+				{
+					MaskRegionHelper.DeleteObject (mainRgn);
+				}
+				else if (isFlatChanged)
+				{
+					InvalidateVisual ();
+				}
 			}
-			MaskRegionHelper.DeleteObject (cornerRgn);
 		}
 		private BitmapSource ConvertToBgra32 (ImageSource imageSource)
 		{
@@ -242,6 +506,7 @@ namespace WindowsModern.StickyNote
 		}
 		private void Window_SizeChanged (object sender, System.Windows.SizeChangedEventArgs e)
 		{
+			if (noteStoreData != null) noteStoreData.Size = e.NewSize;
 			UpdateMask ();
 		}
 		private BitmapSource ScaleMask (BitmapSource mask, double dpiX, double dpiY)
@@ -286,7 +551,22 @@ namespace WindowsModern.StickyNote
 		}
 		private void DeleteItem_Click (object sender, RoutedEventArgs e)
 		{
-
+			try
+			{
+				deletingNote = true;
+				updateContentTimer?.Stop ();
+				updateContentTimer.Tick -= UpdateContentTimer_Tick;
+				ContentPanel.ContentData = null;
+				Tile.DataManager.DeleteData (noteStoreData);
+				noteStoreData.Content = null;
+				noteStoreData.NoteDateTime = null;
+			}
+			finally
+			{
+				updateContentTimer?.Stop ();
+				updateContentTimer.Tick += UpdateContentTimer_Tick;
+				deletingNote = false;
+			}
 		}
 		private void RecordItem_Click (object sender, RoutedEventArgs e)
 		{
@@ -294,6 +574,7 @@ namespace WindowsModern.StickyNote
 		}
 		private void KbdPenItem_Click (object sender, RoutedEventArgs e)
 		{
+			ResetMenuImageItemsColordStatus (KbdPenItem);
 			if (ContentPanel.ContentMode == NoteContentMode.Text)
 			{
 				ContentPanel.ContentMode = NoteContentMode.Ink;
@@ -306,6 +587,138 @@ namespace WindowsModern.StickyNote
 				KbdPenItem.SetResourceReference (StyleProperty, "TileStickyNoteBubbleMenuItemImageItemKeyboard");
 				UpdateMenuImageItems (KbdPenItem);
 			}
+		}
+		private void ContentPanel_ContentChanged (object sender, EventArgs e)
+		{
+			if (noteStoreData.Content == null)
+			{
+				noteStoreData.Content = ContentPanel.ContentData;
+				SaveStoreData ();
+			}
+		}
+		private void SaveStoreData ()
+		{
+			if (noteStoreData == null) return;
+			if (noteStoreData.NoteDateTime == null) Tile.DataManager.SaveData (noteStoreData);
+			else
+			{
+				updateContentTimer?.Stop ();
+				updateContentTimer?.Start ();
+			}
+		}
+		private void SaveStoreDataImmediately ()
+		{
+			if (!IsLoaded)
+			{
+				noteStoreData.Position = new Point (Left, Top);
+				noteStoreData.Size = new Size (Width, Height);
+			}
+			Tile.DataManager.SaveData (noteStoreData);
+			Title = Tile.DataManager.GetDataFileName (noteStoreData) ?? Tile.Instance.Region.StringResources.SuitableResource ("TILE_STICKYNOTE_BUBBLE_NEWSTICKY");
+		}
+		private void Window_LocationChanged (object sender, EventArgs e)
+		{
+			if (noteStoreData != null) noteStoreData.Position = new Point (Left, Top);
+		}
+		private void RecordItem_CheckedChanged (object sender, RoutedEventArgs e)
+		{
+			NoteRecordPart.Visibility = RecordItem.IsChecked ? Visibility.Visible : Visibility.Collapsed;
+			if (!RecordItem.IsChecked)
+			{
+				if (recoder.AudioMode == AudioMode.Play)
+				{
+					recoder.StopPlaying ();
+				}
+				else if (recoder.AudioMode == AudioMode.Record)
+				{
+					recoder.StopRecording ();
+				}
+			}
+		}
+		private void AttachButton_MouseDoubleClick (object sender, MouseButtonEventArgs e)
+		{
+			if (noteStoreData != null) noteStoreData.IsFlat = !noteStoreData.IsFlat;
+			UpdateMask ();
+		}
+		private void PlayButton_Click (object sender, RoutedEventArgs e)
+		{
+			switch (recoder.State)
+			{
+				case AudioPlayState.Stopped:
+					recoder.StartPlaying ();
+					break;
+				case AudioPlayState.Playing:
+					recoder.PausePlaying ();
+					break;
+				case AudioPlayState.Recording:
+					recoder.PauseRecording ();
+					break;
+				case AudioPlayState.Paused:
+					if (recoder.AudioMode == AudioMode.Play) recoder.StartPlaying ();
+					else recoder.StartRecording ();
+					break;
+			}
+		}
+		private void RecordButton_Click (object sender, RoutedEventArgs e)
+		{
+			switch (recoder.State)
+			{
+				case AudioPlayState.Stopped:
+					recoder.StartRecording ();
+					break;
+				case AudioPlayState.Playing:
+					recoder.StopPlaying ();
+					break;
+				case AudioPlayState.Recording:
+					recoder.StopRecording ();
+					noteStoreData.Record = recoder.RecordedAudio;
+					SaveStoreData ();
+					break;
+				case AudioPlayState.Paused:
+					if (recoder.AudioMode == AudioMode.Play) recoder.StopPlaying ();
+					else
+					{
+						recoder.StopRecording ();
+						noteStoreData.Record = recoder.RecordedAudio;
+						SaveStoreData ();
+					}
+					break;
+			}
+		}
+		private bool isDraggingSlider = false;
+		private void RecordAudioSlider_PreviewMouseLeftButtonDown (object sender, MouseButtonEventArgs e)
+		{
+			isDraggingSlider = true;
+		}
+		private void RecordAudioSlider_PreviewMouseLeftButtonUp (object sender, MouseButtonEventArgs e)
+		{
+			if (isDraggingSlider)
+			{
+				isDraggingSlider = false;
+				SeekToSliderValue ();
+			}
+		}
+		private void SeekToSliderValue ()
+		{
+			if (recoder != null && recoder.RecordedAudio != null)
+			{
+				var newPosition = TimeSpan.FromSeconds (RecordAudioSlider.Value);
+				recoder.ChangePlayPosition (newPosition);
+				RecordAudioInfo.Text = newPosition.ToString (@"mm\:ss");
+			}
+		}
+		private void Recoder_PositionChanged (object sender, EventArgs e)
+		{
+			if (!this.Dispatcher.CheckAccess ())
+			{
+				this.Dispatcher.BeginInvoke (new Action (() => Recoder_PositionChanged (sender, e)));
+				return;
+			}
+
+			if (isDraggingSlider) return;
+
+			RecordAudioSlider.Value = recoder.CurrentPosition.TotalSeconds;
+			RecordAudioInfo.Text = recoder.CurrentPosition.ToString (@"mm\:ss");
 		}
 	}
 }

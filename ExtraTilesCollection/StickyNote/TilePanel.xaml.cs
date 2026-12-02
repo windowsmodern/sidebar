@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Windows;
@@ -20,17 +21,82 @@ namespace WindowsModern.StickyNote
 	/// </summary>
 	public partial class TilePanel: UserControl
 	{
+		private StickyNoteStoreData storeData = null;
+		public StickyNoteStoreData StoreData
+		{
+			get { return storeData; }
+			set
+			{
+				if (storeData != null) storeData.PropertyChanged -= StoreData_PropertyChanged;
+				storeData = value;
+				if (storeData != null) storeData.PropertyChanged += StoreData_PropertyChanged;
+				{
+					var defObj = TryFindResource ("TileStickyNoteFillDefault");
+					Color background = defObj == null ? Color.FromRgb (0xFB, 0xF7, 0xCB) : (Color)defObj;
+					NoteContentContainer.Background = new SolidColorBrush ((storeData?.BackgroundColor)?.ToMediaColor () ?? background);
+				}
+				if (storeData?.Content != null)
+				{
+					Tile.ScreenshotGetter.Width = storeData.Size.Width;
+					Tile.ScreenshotGetter.Height = storeData.Size.Height;
+					Tile.ScreenshotGetter.UpdateLayout ();
+					Tile.ScreenshotGetter.ContentData = storeData.Content;
+					ContentScreenshot.Source = Tile.ScreenshotGetter.GetThumbnail (Math.Max ((int)Math.Round (NoteContentContainer.ActualWidth), 30), (int)Math.Round (NoteContentContainer.ActualHeight));
+				}
+			}
+		}
+		private void StoreData_PropertyChanged (object sender, System.ComponentModel.PropertyChangedEventArgs e)
+		{
+			switch (e.PropertyName)
+			{
+				case nameof (storeData.BackgroundColor):
+					var defObj = TryFindResource ("TileStickyNoteFillDefault");
+					Color background = defObj == null ? Color.FromRgb (0xFB, 0xF7, 0xCB) : (Color)defObj;
+					NoteContentContainer.Background = new SolidColorBrush ((storeData?.BackgroundColor)?.ToMediaColor () ?? background);
+					break;
+				case nameof (storeData.Content):
+				case nameof (storeData.Size):
+					screenshotUpdateTimer?.Stop ();
+					screenshotUpdateTimer?.Start ();
+					break;
+				case nameof (storeData.NoteDateTime):
+					Tile.TileConfig.CurrentDisplayNote = storeData.NoteDateTime;
+					break;
+			}
+		}
+		private DispatcherTimer screenshotUpdateTimer = new DispatcherTimer ();
 		public TilePanel ()
 		{
 			InitializeComponent ();
+			screenshotUpdateTimer.Interval = TimeSpan.FromMilliseconds (100);
+			screenshotUpdateTimer.Tick += ScreenshotUpdateTimer_Tick;
+			if (Tile.TileConfig.CurrentDisplayNote != null)
+			{
+				var nsd = Tile.DataManager.GetData (Tile.TileConfig.CurrentDisplayNote.Value);
+				StoreData = nsd;
+			}
+		}
+		private void ScreenshotUpdateTimer_Tick (object sender, EventArgs e)
+		{
+			screenshotUpdateTimer?.Stop ();
+			if (storeData?.Content != null || Tile.ScreenshotGetter.ContentData != null)
+			{
+				Tile.ScreenshotGetter.Width = storeData.Size.Width;
+				Tile.ScreenshotGetter.Height = storeData.Size.Height;
+				Tile.ScreenshotGetter.UpdateLayout ();
+				Tile.ScreenshotGetter.ContentData = storeData.Content;
+				ContentScreenshot.Source = Tile.ScreenshotGetter.GetThumbnail (Math.Max ((int)Math.Round (NoteContentContainer.ActualWidth), 30), (int)Math.Round (NoteContentContainer.ActualHeight));
+			}
 		}
 		private void UserControl_Loaded (object sender, RoutedEventArgs e)
 		{
-			
+			screenshotUpdateTimer.Tick -= ScreenshotUpdateTimer_Tick;
+			screenshotUpdateTimer.Tick += ScreenshotUpdateTimer_Tick;
 		}
 		private void UserControl_Unloaded (object sender, RoutedEventArgs e)
 		{
-			
+			screenshotUpdateTimer?.Stop ();
+			screenshotUpdateTimer.Tick -= ScreenshotUpdateTimer_Tick;
 		}
 		private void ControlContentContainer_SizeChanged (object sender, SizeChangedEventArgs e)
 		{
@@ -51,12 +117,62 @@ namespace WindowsModern.StickyNote
 		}
 		private void NewButton_CommandButtonClick (object sender, RoutedEventArgs e)
 		{
-			var snform = new StickyNoteBubble ();
-			snform.Show ();
+			var defObj = TryFindResource ("TileStickyNoteFillDefault");
+			Color background = defObj == null ? Color.FromRgb (0xFB, 0xF7, 0xCB) : (Color)defObj;
+			if (sender == NewButton) { }
+			else if (sender == NewButtonBlue)
+			{
+				var colorObj = TryFindResource ("TileStickyNoteFillBlue");
+				background = colorObj == null ? Color.FromRgb (0xC3, 0xDC, 0xF7) : (Color)colorObj;
+			}
+			else if (sender == NewButtonGreen)
+			{
+				var colorObj = TryFindResource ("TileStickyNoteFillGreen");
+				background = colorObj == null ? Color.FromRgb (0xD6, 0xF7, 0xD5) : (Color)colorObj;
+			}
+			else if (sender == NewButtonRed)
+			{
+				var colorObj = TryFindResource ("TileStickyNoteFillRed");
+				background = colorObj == null ? Color.FromRgb (0xF5, 0xB7, 0xBD) : (Color)colorObj;
+			}
+			else if (sender == NewButtonWhite)
+			{
+				var colorObj = TryFindResource ("TileStickyNoteFillWhite");
+				background = colorObj == null ? Color.FromRgb (0xFB, 0xFB, 0xFF) : (Color)colorObj;
+			}
+			else if (sender == NewButtonYellow)
+			{
+				var colorObj = TryFindResource ("TileStickyNoteFillYellow");
+				background = colorObj == null ? Color.FromRgb (0xFB, 0xF7, 0xCB) : (Color)colorObj;
+
+			}
+			var bubble = new StickyNoteBubble ();
+			var storeData = new StickyNoteStoreData ();
+			var contentData = new StickyNoteContent ();
+			storeData.Content = contentData;
+			storeData.BackgroundColor = background.ToDrawingColor ().Value;
+			NoteContentContainer.Background = new SolidColorBrush (background);
+			bubble.NoteStoreData = storeData;
+			Tile.Bubbles.Add (bubble);
+			bubble.Show ();
+			StoreData = storeData;
 		}
 		private void SnipButton_CommandButtonClick (object sender, RoutedEventArgs e)
 		{
 
+		}
+		private void NoteContentContainer_SizeChanged (object sender, SizeChangedEventArgs e)
+		{
+			screenshotUpdateTimer?.Stop ();
+			screenshotUpdateTimer?.Start ();
+		}
+		private void FolderButton_Click (object sender, RoutedEventArgs e)
+		{
+			try
+			{
+				Process.Start ("explorer.exe", $"\"{Tile.DataManager.BaseDirectory}\"");
+			}
+			catch { }
 		}
 	}
 }

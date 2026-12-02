@@ -3,17 +3,114 @@
                     xmlns:local="clr-namespace:Sidebar"
 					xmlns:snt="clr-namespace:Sidebar;assembly=Native"
 					>
-	<Style x:Key="TileStickyNoteTileFoldButton" TargetType="{x:Type snt:FoldOptionsButton}">
+	<Style x:Key="TileStickyNoteTileNewButton" TargetType="snt:FoldOptionsButton">
 		<Setter Property="Width" Value="45"/>
 		<Setter Property="Height" Value="23"/>
 		<Setter Property="SnapsToDevicePixels" Value="True"/>
 		<Setter Property="Template">
 			<Setter.Value>
-				<ControlTemplate TargetType="{x:Type snt:FoldOptionsButton}">
+				<ControlTemplate TargetType="snt:FoldOptionsButton">
 					<DockPanel x:Name="Root">
-						<Button x:Name="PART_OptionsButton" DockPanel.Dock="Right" Width="16" Height="23" Padding="0" Content="{TemplateBinding OptionsButtonContent}">
+						<Button x:Name="PART_OptionsButton" DockPanel.Dock="Right" Width="16" Height="23" Padding="0">
 							<Button.Template>
-								<ControlTemplate TargetType="{x:Type Button}">
+								<ControlTemplate TargetType="Button">
+									<Grid Background="Transparent">
+										<HackImage x:Name="SplitArt" Source="..\..\Images\Sticky Note\SplitHoverImageID.png" HackThickness="3" Opacity="0" HackImageTransitions.Duration="0:0:0.15"/>
+									</Grid>
+									<ControlTemplate.Triggers>
+										<DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType={x:Type snt:FoldOptionsButton}}}" Value="True">
+											<Setter TargetName="SplitArt" Property="HackImageTransitions.To" Value="..\..\Images\Sticky Note\SplitHoverImageID.png"/>
+											<DataTrigger.EnterActions>
+												<BeginStoryboard>
+													<Storyboard>
+														<DoubleAnimation Storyboard.TargetName="SplitArt" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+													</Storyboard>
+												</BeginStoryboard>
+											</DataTrigger.EnterActions>
+											<DataTrigger.ExitActions>
+												<BeginStoryboard>
+													<Storyboard>
+														<DoubleAnimation Storyboard.TargetName="SplitArt" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+													</Storyboard>
+												</BeginStoryboard>
+											</DataTrigger.ExitActions>
+										</DataTrigger>
+										<Trigger Property="IsPressed" Value="True">
+											<Setter TargetName="SplitArt" Property="HackImageTransitions.To" Value="..\..\Images\Sticky Note\SplitDownImageID.png"/>
+											<Trigger.EnterActions>
+												<BeginStoryboard x:Name="PressedIn">
+													<Storyboard>
+														<DoubleAnimation Storyboard.TargetName="SplitArt" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.05"/>
+													</Storyboard>
+												</BeginStoryboard>
+											</Trigger.EnterActions>
+											<Trigger.ExitActions>
+												<StopStoryboard BeginStoryboardName="PressedIn"/>
+											</Trigger.ExitActions>
+										</Trigger>
+									</ControlTemplate.Triggers>
+								</ControlTemplate>
+							</Button.Template>
+						</Button>
+						<Button x:Name="PART_CommandButton" DockPanel.Dock="Left" MinWidth="29" Height="23" Padding="0">
+							<Button.Template>
+								<ControlTemplate TargetType="Button">
+									<Grid Background="Transparent">
+										<HackImage x:Name="MainArt" Source="..\..\Images\Sticky Note\ButtonHoverImageID.png" HackThickness="3" Opacity="0" HackImageTransitions.Duration="0:0:0.15"/>
+										<Image x:Name="ContentArt" Source="..\..\Images\Sticky Note\NewButtonImageID.png" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+									</Grid>
+									<ControlTemplate.Triggers>
+										<DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType={x:Type snt:FoldOptionsButton}}}" Value="True">
+											<Setter TargetName="MainArt" Property="HackImageTransitions.To" Value="..\..\Images\Sticky Note\ButtonHoverImageID.png"/>
+											<DataTrigger.EnterActions>
+												<BeginStoryboard>
+													<Storyboard>
+														<DoubleAnimation Storyboard.TargetName="MainArt" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+													</Storyboard>
+												</BeginStoryboard>
+											</DataTrigger.EnterActions>
+											<DataTrigger.ExitActions>
+												<BeginStoryboard>
+													<Storyboard>
+														<DoubleAnimation Storyboard.TargetName="MainArt" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+													</Storyboard>
+												</BeginStoryboard>
+											</DataTrigger.ExitActions>
+										</DataTrigger>
+										<Trigger Property="IsPressed" Value="True">
+											<Setter TargetName="MainArt" Property="HackImageTransitions.To" Value="..\..\Images\Sticky Note\ButtonDownImageID.png"/>
+											<Setter TargetName="ContentArt" Property="Source" Value="..\..\Images\Sticky Note\NewDownButtonImageID.png"/>
+											<Trigger.EnterActions>
+												<BeginStoryboard x:Name="PressedIn">
+													<Storyboard>
+														<DoubleAnimation Storyboard.TargetName="MainArt" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.05"/>
+													</Storyboard>
+												</BeginStoryboard>
+											</Trigger.EnterActions>
+											<Trigger.ExitActions>
+												<StopStoryboard BeginStoryboardName="PressedIn"/>
+											</Trigger.ExitActions>
+										</Trigger>
+									</ControlTemplate.Triggers>
+								</ControlTemplate>
+							</Button.Template>
+						</Button>
+					</DockPanel>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteTileSnipButton" TargetType="snt:FoldOptionsButton">
+		<Setter Property="Width" Value="45"/>
+		<Setter Property="Height" Value="23"/>
+		<Setter Property="SnapsToDevicePixels" Value="True"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="snt:FoldOptionsButton">
+					<DockPanel x:Name="Root">
+						<Button x:Name="PART_OptionsButton" DockPanel.Dock="Right" Width="16" Height="23" Padding="0">
+							<Button.Template>
+								<ControlTemplate TargetType="Button">
 									<Grid Background="Transparent">
 										<HackImage x:Name="SplitArt" Source="..\..\Images\Sticky Note\SplitHoverImageID.png" HackThickness="3" DockPanel.Dock="Right" Opacity="0" HackImageTransitions.Duration="0:0:0.15"/>
 									</Grid>
@@ -52,12 +149,12 @@
 								</ControlTemplate>
 							</Button.Template>
 						</Button>
-						<Button x:Name="PART_CommandButton" DockPanel.Dock="Left" MinWidth="29" Height="23" Padding="0" Content="{TemplateBinding CommandButtonContent}">
+						<Button x:Name="PART_CommandButton" DockPanel.Dock="Left" MinWidth="29" Height="23" Padding="0">
 							<Button.Template>
-								<ControlTemplate TargetType="{x:Type Button}">
+								<ControlTemplate TargetType="Button">
 									<Grid Background="Transparent">
 										<HackImage x:Name="MainArt" Source="..\..\Images\Sticky Note\ButtonHoverImageID.png" HackThickness="3" Opacity="0" HackImageTransitions.Duration="0:0:0.15"/>
-										<ContentPresenter Margin="{TemplateBinding Padding}" Content="{TemplateBinding Content}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+										<Image x:Name="ContentArt" Source="..\..\Images\Sticky Note\SnipButtonImageRestHoverID.png" HorizontalAlignment="Center" VerticalAlignment="Center"/>
 									</Grid>
 									<ControlTemplate.Triggers>
 										<DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType={x:Type snt:FoldOptionsButton}}}" Value="True">
@@ -79,6 +176,7 @@
 										</DataTrigger>
 										<Trigger Property="IsPressed" Value="True">
 											<Setter TargetName="MainArt" Property="HackImageTransitions.To" Value="..\..\Images\Sticky Note\ButtonDownImageID.png"/>
+											<Setter TargetName="ContentArt" Property="Source" Value="..\..\Images\Sticky Note\SnipButtonImageDownID.png"/>
 											<Trigger.EnterActions>
 												<BeginStoryboard x:Name="PressedIn">
 													<Storyboard>
@@ -99,34 +197,6 @@
 			</Setter.Value>
 		</Setter>
 	</Style>
-	<Grid x:Key="TileStickyNoteNewButtonContent" x:Shared="False">
-		<Image>
-			<Image.Style>
-				<Style TargetType="Image">
-					<Setter Property="Source" Value="..\..\Images\Sticky Note\NewButtonImageID.png"/>
-					<Style.Triggers>
-						<DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" Value="True">
-							<Setter Property="Source" Value="..\..\Images\Sticky Note\NewDownButtonImageID.png"/>
-						</DataTrigger>
-					</Style.Triggers>
-				</Style>
-			</Image.Style>
-		</Image>
-	</Grid>
-	<Grid x:Key="TileStickyNoteSnipButtonContent" x:Shared="False">
-		<Image>
-			<Image.Style>
-				<Style TargetType="Image">
-					<Setter Property="Source" Value="..\..\Images\Sticky Note\SnipButtonImageRestHoverID.png"/>
-					<Style.Triggers>
-						<DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" Value="True">
-							<Setter Property="Source" Value="..\..\Images\Sticky Note\SnipButtonImageDownID.png"/>
-						</DataTrigger>
-					</Style.Triggers>
-				</Style>
-			</Image.Style>
-		</Image>
-	</Grid>
 	<Style x:Key="TileStickyNoteFolderButton" TargetType="Button">
 		<Setter Property="Width" Value="30"/>
 		<Setter Property="Height" Value="23"/>
@@ -184,7 +254,7 @@
 	</Style>
 	
 	<Color x:Key="TileStickyNoteFillYellow">#FBF7C8</Color>
-	<Color x:Key="TileStickyNpteFillGreen">#D6F7D5</Color>
+	<Color x:Key="TileStickyNoteFillGreen">#D6F7D5</Color>
 	<Color x:Key="TileStickyNoteFillBlue">#C3DCF7</Color>
 	<Color x:Key="TileStickyNoteFillRed">#F5B7BD</Color>
 	<Color x:Key="TileStickyNoteFillWhite">#FBFBFF</Color>
@@ -195,14 +265,19 @@
 		<Setter Property="BorderBrush" Value="#006400"></Setter>
 		<Setter Property="BorderThickness" Value="2"></Setter>
 	</Style>
-	<Style x:Key="TileStickyNotePopupButton" TargetType="Button">
+	<Style x:Key="TileStickyNotePopupNewButtonYellow" TargetType="Button">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Width" Value="Auto"/>
+		<Setter Property="Height" Value="Auto"/>
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="Button">
 					<Grid Background="Transparent">
 						<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"></Border>
 						<Border x:Name="HoverBackground" Background="#2C000000" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent" Opacity="0"></Border>
-						<ContentPresenter Content="{TemplateBinding Content}" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"></ContentPresenter>
+						<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID0.png"></Image>
 					</Grid>
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
@@ -225,72 +300,292 @@
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
-		<Setter Property="Background" Value="Transparent"></Setter>
-		<Setter Property="BorderBrush" Value="Transparent"></Setter>
-		<Setter Property="BorderThickness" Value="0"></Setter>
-		<Setter Property="Width" Value="Auto"></Setter>
-		<Setter Property="Height" Value="Auto"></Setter>
 	</Style>
-	<Style x:Key="TileStickyNotePopupNewButtonYellow" TargetType="Button" BasedOn="{StaticResource TileStickyNotePopupButton}">
-		<Setter Property="Content">
+	<Style x:Key="TileStickyNotePopupNewButtonRed" TargetType="Button">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Width" Value="Auto"/>
+		<Setter Property="Height" Value="Auto"/>
+		<Setter Property="Template">
 			<Setter.Value>
-				<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID0.png"></Image>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"></Border>
+						<Border x:Name="HoverBackground" Background="#2C000000" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent" Opacity="0"></Border>
+						<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID1.png"></Image>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Trigger.EnterActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.EnterActions>
+							<Trigger.ExitActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.ExitActions>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
-	<Style x:Key="TileStickyNotePopupNewButtonRed" TargetType="Button" BasedOn="{StaticResource TileStickyNotePopupButton}">
-		<Setter Property="Content">
+	<Style x:Key="TileStickyNotePopupNewButtonGreen" TargetType="Button">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Width" Value="Auto"/>
+		<Setter Property="Height" Value="Auto"/>
+		<Setter Property="Template">
 			<Setter.Value>
-				<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID1.png"></Image>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"></Border>
+						<Border x:Name="HoverBackground" Background="#2C000000" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent" Opacity="0"></Border>
+						<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID2.png"></Image>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Trigger.EnterActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.EnterActions>
+							<Trigger.ExitActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.ExitActions>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
-	<Style x:Key="TileStickyNotePopupNewButtonGreen" TargetType="Button" BasedOn="{StaticResource TileStickyNotePopupButton}">
-		<Setter Property="Content">
+	<Style x:Key="TileStickyNotePopupNewButtonBlue" TargetType="Button">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Width" Value="Auto"/>
+		<Setter Property="Height" Value="Auto"/>
+		<Setter Property="Template">
 			<Setter.Value>
-				<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID2.png"></Image>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"></Border>
+						<Border x:Name="HoverBackground" Background="#2C000000" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent" Opacity="0"></Border>
+						<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID3.png"></Image>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Trigger.EnterActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.EnterActions>
+							<Trigger.ExitActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.ExitActions>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
-	<Style x:Key="TileStickyNotePopupNewButtonBlue" TargetType="Button" BasedOn="{StaticResource TileStickyNotePopupButton}">
-		<Setter Property="Content">
+	<Style x:Key="TileStickyNotePopupNewButtonWhite" TargetType="Button">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Width" Value="Auto"/>
+		<Setter Property="Height" Value="Auto"/>
+		<Setter Property="Template">
 			<Setter.Value>
-				<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID3.png"></Image>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"></Border>
+						<Border x:Name="HoverBackground" Background="#2C000000" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent" Opacity="0"></Border>
+						<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID4.png"></Image>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Trigger.EnterActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.EnterActions>
+							<Trigger.ExitActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.ExitActions>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
-	<Style x:Key="TileStickyNotePopupNewButtonWhite" TargetType="Button" BasedOn="{StaticResource TileStickyNotePopupButton}">
-		<Setter Property="Content">
+	<Style x:Key="TileStickyNotePopupSnipButtonFreeform" TargetType="Button">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Width" Value="Auto"/>
+		<Setter Property="Height" Value="Auto"/>
+		<Setter Property="Template">
 			<Setter.Value>
-				<Image Stretch="None" Source="..\..\Images\Sticky Note\NewButtonImageID4.png"></Image>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"></Border>
+						<Border x:Name="HoverBackground" Background="#2C000000" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent" Opacity="0"></Border>
+						<Image Stretch="None" Source="..\..\Images\Sticky Note\SnipButtonImageID0.png" Margin="4"></Image>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Trigger.EnterActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.EnterActions>
+							<Trigger.ExitActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.ExitActions>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
-	<Style x:Key="TileStickyNotePopupSnipButtonFreeform" TargetType="Button" BasedOn="{StaticResource TileStickyNotePopupButton}">
-		<Setter Property="Content">
+	<Style x:Key="TileStickyNotePopupSnipButtonRectangle" TargetType="Button">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Width" Value="Auto"/>
+		<Setter Property="Height" Value="Auto"/>
+		<Setter Property="Template">
 			<Setter.Value>
-				<Image Stretch="None" Source="..\..\Images\Sticky Note\SnipButtonImageID0.png" Margin="4"></Image>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"></Border>
+						<Border x:Name="HoverBackground" Background="#2C000000" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent" Opacity="0"></Border>
+						<Image Stretch="None" Source="..\..\Images\Sticky Note\SnipButtonImageID1.png" Margin="4"></Image>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Trigger.EnterActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.EnterActions>
+							<Trigger.ExitActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.ExitActions>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
-	<Style x:Key="TileStickyNotePopupSnipButtonRectangle" TargetType="Button" BasedOn="{StaticResource TileStickyNotePopupButton}">
-		<Setter Property="Content">
+	<Style x:Key="TileStickyNotePopupSnipButtonWindow" TargetType="Button">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Width" Value="Auto"/>
+		<Setter Property="Height" Value="Auto"/>
+		<Setter Property="Template">
 			<Setter.Value>
-				<Image Stretch="None" Source="..\..\Images\Sticky Note\SnipButtonImageID1.png" Margin="4"></Image>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"></Border>
+						<Border x:Name="HoverBackground" Background="#2C000000" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent" Opacity="0"></Border>
+						<Image Stretch="None" Source="..\..\Images\Sticky Note\SnipButtonImageID2.png" Margin="4"></Image>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Trigger.EnterActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.EnterActions>
+							<Trigger.ExitActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.ExitActions>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
-	<Style x:Key="TileStickyNotePopupSnipButtonWindow" TargetType="Button" BasedOn="{StaticResource TileStickyNotePopupButton}">
-		<Setter Property="Content">
+	<Style x:Key="TileStickyNotePopupSnipButtonFullScreen" TargetType="Button">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Width" Value="Auto"/>
+		<Setter Property="Height" Value="Auto"/>
+		<Setter Property="Template">
 			<Setter.Value>
-				<Image Stretch="None" Source="..\..\Images\Sticky Note\SnipButtonImageID2.png" Margin="4"></Image>
-			</Setter.Value>
-		</Setter>
-	</Style>
-	<Style x:Key="TileStickyNotePopupSnipButtonFullScreen" TargetType="Button" BasedOn="{StaticResource TileStickyNotePopupButton}">
-		<Setter Property="Content">
-			<Setter.Value>
-				<Image Stretch="None" Source="..\..\Images\Sticky Note\SnipButtonImageID3.png" Margin="4"></Image>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"></Border>
+						<Border x:Name="HoverBackground" Background="#2C000000" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="Transparent" Opacity="0"></Border>
+						<Image Stretch="None" Source="..\..\Images\Sticky Note\SnipButtonImageID3.png" Margin="4"></Image>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Trigger.EnterActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.EnterActions>
+							<Trigger.ExitActions>
+								<BeginStoryboard>
+									<Storyboard>
+										<DoubleAnimation Storyboard.TargetName="HoverBackground" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+									</Storyboard>
+								</BeginStoryboard>
+							</Trigger.ExitActions>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
@@ -301,6 +596,7 @@
 		<Setter Property="Height" Value="231"></Setter>
 		<Setter Property="MinWidth" Value="190"></Setter>
 		<Setter Property="MinHeight" Value="104"></Setter>
+		<Setter Property="Icon" Value="..\..\Images\Sticky Note\Bubble\MultipleStickiesIconID.ico"></Setter>
 	</Style>
 	<Style x:Key="TileStickyNoteBubbleBackground" TargetType="HackImage">
 		<Setter Property="HackThickness" Value="45,43,17,17"></Setter>
@@ -322,7 +618,7 @@
 		<Setter Property="TextAlignment" Value="Center"></Setter>
 		<Setter Property="VerticalAlignment" Value="Top"></Setter>
 		<Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
-		<Setter Property="FontSize" Value="8"></Setter>
+		<Setter Property="FontSize" Value="10"></Setter>
 	</Style>
 	<Style x:Key="TileStickyNoteBubbleHeaderAttachButton" TargetType="Button">
 		<Setter Property="Background" Value="Transparent"></Setter>
@@ -375,7 +671,6 @@
 		<Setter Property="VerticalAlignment" Value="Bottom"></Setter>
 		<Setter Property="Background" Value="Transparent"></Setter>
 		<Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
-		<Setter Property="FontSize" Value="10"></Setter>
 	</Style>
 	<Style x:Key="TileStickyNoteBubbleMenuItemDivider" TargetType="Image">
 		<Setter Property="Stretch" Value="Fill"></Setter>
@@ -407,15 +702,22 @@
 		<Setter Property="ActiveSource" Value="{DynamicResource TileStickyNoteBubbleMenuItemImageItemActiveImage}"></Setter>
 		<Setter Property="HackThickness" Value="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackgroundThickness}"></Setter>
 	</Style>
+	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemToggleBackground" TargetType="HackToggleButton">
+		<Setter Property="HoverSource" Value="{DynamicResource TileStickyNoteBubbleMenuItemImageItemHoverImage}"></Setter>
+		<Setter Property="ActiveSource" Value="{DynamicResource TileStickyNoteBubbleMenuItemImageItemActiveImage}"></Setter>
+		<Setter Property="CheckedNormalSource" Value="{DynamicResource TileStickyNoteBubbleMenuItemImageItemActiveImage}"></Setter>
+		<Setter Property="HackThickness" Value="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackgroundThickness}"></Setter>
+	</Style>
 	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemDeleteForeground" TargetType="HackButton">
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\DeleteNormal.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\DeleteHover.png"></Setter>
 		<Setter Property="ActiveSource" Value="..\..\Images\Sticky Note\Bubble\DeleteDown.png"></Setter>
 	</Style>
-	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemRecordForeground" TargetType="HackButton">
+	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemRecordForeground" TargetType="HackToggleButton">
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\AudioNormal.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\AudioHover.png"></Setter>
 		<Setter Property="ActiveSource" Value="..\..\Images\Sticky Note\Bubble\AudioDown.png"></Setter>
+		<Setter Property="CheckedNormalSource" Value="..\..\Images\Sticky Note\Bubble\AudioDown.png"></Setter>
 	</Style>
 	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemKeyboardForeground" TargetType="HackButton">
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\KBNormal.png"></Setter>
@@ -432,8 +734,8 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="MenuItem">
 					<Grid Background="Transparent">
-						<HackButton x:Name="PART_Background" TrackContentState="True" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackground}">
-							<HackButton x:Name="PART_Foreground" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemDeleteForeground}"></HackButton>
+						<HackButton x:Name="PART_Background" TrackOwnerState="True"  IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackground}">
+							<HackButton x:Name="PART_Foreground" TrackOwnerState="True" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemDeleteForeground}"></HackButton>
 						</HackButton>
 					</Grid>
 				</ControlTemplate>
@@ -447,9 +749,9 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="MenuItem">
 					<Grid Background="Transparent">
-						<HackButton x:Name="PART_Background" TrackContentState="True" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackground}">
-							<HackButton x:Name="PART_Foreground" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemRecordForeground}"></HackButton>
-						</HackButton>
+						<HackToggleButton x:Name="PART_Background" TrackOwnerState="True" IsEnabled="{TemplateBinding IsEnabled}" IsChecked="{TemplateBinding IsChecked}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemToggleBackground}">
+							<HackToggleButton x:Name="PART_Foreground" TrackOwnerState="True" IsEnabled="{TemplateBinding IsEnabled}" IsChecked="{TemplateBinding IsChecked}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemRecordForeground}"></HackToggleButton>
+						</HackToggleButton>
 					</Grid>
 				</ControlTemplate>
 			</Setter.Value>
@@ -463,8 +765,8 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="MenuItem">
 					<Grid Background="Transparent">
-						<HackButton x:Name="PART_Background" TrackContentState="True" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackground}">
-							<HackButton x:Name="PART_Foreground" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemKeyboardForeground}"></HackButton>
+						<HackButton x:Name="PART_Background" TrackOwnerState="True" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackground}">
+							<HackButton x:Name="PART_Foreground" TrackOwnerState="True" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemKeyboardForeground}"></HackButton>
 						</HackButton>
 					</Grid>
 				</ControlTemplate>
@@ -478,8 +780,8 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="MenuItem">
 					<Grid Background="Transparent">
-						<HackButton x:Name="PART_Background" TrackContentState="True" Command="{TemplateBinding Command}" CommandParameter="{TemplateBinding Command}" CommandTarget="{TemplateBinding CommandTarget}" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackground}">
-							<HackButton x:Name="PART_Foreground" Command="{TemplateBinding Command}" CommandParameter="{TemplateBinding Command}" CommandTarget="{TemplateBinding CommandTarget}" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemPenForeground}"></HackButton>
+						<HackButton x:Name="PART_Background" TrackOwnerState="True" Command="{TemplateBinding Command}" CommandParameter="{TemplateBinding Command}" CommandTarget="{TemplateBinding CommandTarget}" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackground}">
+							<HackButton x:Name="PART_Foreground" TrackOwnerState="True" Command="{TemplateBinding Command}" CommandParameter="{TemplateBinding Command}" CommandTarget="{TemplateBinding CommandTarget}" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemPenForeground}"></HackButton>
 						</HackButton>
 					</Grid>
 				</ControlTemplate>
@@ -487,5 +789,144 @@
 		</Setter>
 		<Setter Property="Width" Value="22"></Setter>
 		<Setter Property="Height" Value="22"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleRecordControlsPart" TargetType="Grid">
+		<Setter Property="Margin" Value="8,5,0,5"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleRecordTray" TargetType="Image">
+		<Setter Property="Source" Value="..\..\Images\Sticky Note\Bubble\ContainerForButtons.png"></Setter>
+		<Setter Property="Stretch" Value="None"></Setter>
+	</Style>
+	<ImageSource x:Key="TileStickyNoteBubbleRecordTrayImage">..\..\Images\Sticky Note\Bubble\ContainerForButtons.png</ImageSource>
+	<ImageSource x:Key="TileStickyNoteBubbleRecordButtonsBackgroundBigImage">..\..\Images\Sticky Note\Bubble\ButtonBig.png</ImageSource>
+	<ImageSource x:Key="TileStickyNoteBubbleRecordButtonsBackgroundSmallImage">..\..\Images\Sticky Note\Bubble\ButtonSmall.png</ImageSource>
+	<Style x:Key="TileStickyNoteBubbleRecordButtonsBackgroundBig" TargetType="Image">
+		<Setter Property="Source" Value="{DynamicResource TileStickyNoteBubbleRecordButtonsBackgroundBigImage}"></Setter>
+		<Setter Property="Width" Value="30"></Setter>
+		<Setter Property="Height" Value="30"></Setter>
+		<Setter Property="VerticalAlignment" Value="Top"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleRecordButtonsBackgroundSmall" TargetType="Image">
+		<Setter Property="Source" Value="{DynamicResource TileStickyNoteBubbleRecordButtonsBackgroundSmallImage}"></Setter>
+		<Setter Property="Width" Value="22"></Setter>
+		<Setter Property="Height" Value="22"></Setter>
+		<Setter Property="VerticalAlignment" Value="Top"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubblePlayButtonForeground" TargetType="HackButton">
+		<Setter Property="Width" Value="31"></Setter>
+		<Setter Property="Height" Value="31"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
+		<Setter Property="VerticalAlignment" Value="Top"></Setter>
+		<Setter Property="TrackOwnerState" Value="True"></Setter>
+		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\Play.png"></Setter>
+		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\PlayHover.png"></Setter>
+		<Setter Property="DisabledSource" Value="..\..\Images\Sticky Note\Bubble\PlayInactive.png"></Setter>
+		<Setter Property="TransitionDuration" Value="00:00:00.15"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubblePauseButtonForeground" TargetType="HackButton">
+		<Setter Property="Width" Value="31"></Setter>
+		<Setter Property="Height" Value="31"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
+		<Setter Property="VerticalAlignment" Value="Top"></Setter>
+		<Setter Property="TrackOwnerState" Value="True"></Setter>
+		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\Pause.png"></Setter>
+		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\PauseHover.png"></Setter>
+		<Setter Property="DisabledSource" Value="..\..\Images\Sticky Note\Bubble\PauseInactive.png"></Setter>
+		<Setter Property="TransitionDuration" Value="00:00:00.15"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleRecordButtonForeground" TargetType="HackButton">
+		<Setter Property="Width" Value="23"></Setter>
+		<Setter Property="Height" Value="23"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
+		<Setter Property="VerticalAlignment" Value="Top"></Setter>
+		<Setter Property="TrackOwnerState" Value="True"></Setter>
+		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\Record.png"></Setter>
+		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\RecordHover.png"></Setter>
+		<Setter Property="DisabledSource" Value="..\..\Images\Sticky Note\Bubble\RecordInactive.png"></Setter>
+		<Setter Property="TransitionDuration" Value="00:00:00.15"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleStopButtonForeground" TargetType="HackButton">
+		<Setter Property="Width" Value="23"></Setter>
+		<Setter Property="Height" Value="23"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
+		<Setter Property="VerticalAlignment" Value="Top"></Setter>
+		<Setter Property="TrackOwnerState" Value="True"></Setter>
+		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\Stop.png"></Setter>
+		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\StopHover.png"></Setter>
+		<Setter Property="TransitionDuration" Value="00:00:00.15"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubblePlayButton" TargetType="Button">
+		<Setter Property="Margin" Value="2,1"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
+		<Setter Property="Width" Value="30"></Setter>
+		<Setter Property="Height" Value="30"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Image x:Name="PART_Background" Style="{DynamicResource TileStickyNoteBubbleRecordButtonsBackgroundBig}"></Image>
+						<HackButton x:Name="PART_Foreground" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubblePlayButtonForeground}"></HackButton>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubblePauseButton" TargetType="Button">
+		<Setter Property="Margin" Value="2,1"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
+		<Setter Property="Width" Value="30"></Setter>
+		<Setter Property="Height" Value="30"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Image x:Name="PART_Background" Style="{DynamicResource TileStickyNoteBubbleRecordButtonsBackgroundBig}"></Image>
+						<HackButton x:Name="PART_Foreground" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubblePauseButtonForeground}"></HackButton>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleRecordButton" TargetType="Button">
+		<Setter Property="Margin" Value="2,5"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Right"></Setter>
+		<Setter Property="Width" Value="22"></Setter>
+		<Setter Property="Height" Value="22"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Image x:Name="PART_Background" Style="{DynamicResource TileStickyNoteBubbleRecordButtonsBackgroundSmall}"></Image>
+						<HackButton x:Name="PART_Foreground" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleRecordButtonForeground}"></HackButton>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleStopButton" TargetType="Button">
+		<Setter Property="Margin" Value="2,5"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Right"></Setter>
+		<Setter Property="Width" Value="22"></Setter>
+		<Setter Property="Height" Value="22"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Image x:Name="PART_Background" Style="{DynamicResource TileStickyNoteBubbleRecordButtonsBackgroundSmall}"></Image>
+						<HackButton x:Name="PART_Foreground" IsEnabled="{TemplateBinding IsEnabled}" Style="{DynamicResource TileStickyNoteBubbleStopButtonForeground}"></HackButton>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleRecordAudioInfo" TargetType="TextBlock">
+		<Setter Property="Margin" Value="0,0,8,0"></Setter>
+		<Setter Property="DockPanel.Dock" Value="Right"></Setter>
+		<Setter Property="VerticalAlignment" Value="Center"></Setter>
+		<Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleRecordAudioSlider" TargetType="Slider">
+		<Setter Property="Margin" Value="10,0"></Setter>
+		<Setter Property="VerticalAlignment" Value="Center"></Setter>
 	</Style>
 </ResourceDictionary>

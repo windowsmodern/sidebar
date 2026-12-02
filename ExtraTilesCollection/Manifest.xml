@@ -14,7 +14,7 @@
     <Application Id="StickyNote" Executable="WindowsModern.ExtraTilesCollection.dll" EntryPoint="WindowsModern.StickyNote.Tile" HasFlyout="true" HasProperties="true">
       <VisualElements DisplayName="TILE_STICKYNOTE_DISPNAME" Logo="StickyNote\Images\SNTIconID.png">
         <Tile MinHeight="27" MaxHeight="300" DefaultHeight="50" CanPinBottom="true" Overflow="Hidden" />
-        <Flyout FlyoutWidth="378" FlyoutHeight="721" FlyoutCanResize="false" />
+        <Flyout FlyoutWidth="360" FlyoutHeight="400" FlyoutCanResize="false" />
       </VisualElements>
     </Application>
   </Applications>

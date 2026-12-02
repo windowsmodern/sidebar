@@ -10,16 +10,31 @@
 		Background="Transparent" AllowsTransparency="True"
 		Loaded="Window_Loaded" Closed="Window_Closed" SourceInitialized="Window_SourceInitialized"
 		SizeChanged="Window_SizeChanged" Activated="Window_Activated" Deactivated="Window_Deactivated"
+		LocationChanged="Window_LocationChanged"
              d:DesignHeight="300" d:DesignWidth="300">
-    <Grid>
+	<Window.Resources>
+		<x:Static x:Key="StringResources" Member="local:StringResourceConverter.Instance" />
+	</Window.Resources>
+	<Grid>
 		<HackImage Name="NoteBackground" Style="{DynamicResource TileStickyNoteBubbleBackground}"></HackImage>
 		<DockPanel>
 			<Grid Name="NoteHeader" DockPanel.Dock="Top" Style="{DynamicResource TileStickyNoteBubbleHeader}">
 				<TextBlock Name="NoteTitle" Style="{DynamicResource TileStickyNoteBubbleHeaderTitle}"></TextBlock>
 				<Thumb Name="NoteHeaderThumb" Style="{DynamicResource TileStickyNoteHeaderThumb}" DragDelta="NoteHeaderThumb_DragDelta"></Thumb>
-				<Button Name="AttachButton" Style="{DynamicResource TileStickyNoteBubbleHeaderAttachButton}"></Button>
+				<Button Name="AttachButton" Style="{DynamicResource TileStickyNoteBubbleHeaderAttachButton}" MouseDoubleClick="AttachButton_MouseDoubleClick"></Button>
 				<Menu Name="NoteHeadMenu" Style="{DynamicResource TileStickyNoteBubbleMenu}">
-					<MenuItem Name="ToolItem" Header="Tools"></MenuItem>
+					<MenuItem Name="ToolItem" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS', Converter={StaticResource StringResources}}">
+						<MenuItem Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_COPY', Converter={StaticResource StringResources}}"/>
+						<MenuItem Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_PASTE', Converter={StaticResource StringResources}}"/>
+						<MenuItem Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_TOPMOST', Converter={StaticResource StringResources}}"/>
+						<MenuItem Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_COLOR', Converter={StaticResource StringResources}}"/>
+						<MenuItem Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_SEARCHABLE', Converter={StaticResource StringResources}}"/>
+						<MenuItem Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_MAIL', Converter={StaticResource StringResources}}"/>
+						<Separator/>
+						<MenuItem Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_OPTIONS', Converter={StaticResource StringResources}}"/>
+						<Separator/>
+						<MenuItem Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_HELP', Converter={StaticResource StringResources}}"/>
+					</MenuItem>
 					<MenuItem Name="DividerItem">
 						<MenuItem.Template>
 							<ControlTemplate TargetType="MenuItem" >
@@ -28,19 +43,29 @@
 						</MenuItem.Template>
 					</MenuItem>
 					<MenuItem Name="DeleteItem" Click="DeleteItem_Click" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemDelete}"></MenuItem>
-					<MenuItem Name="RecordItem" Click="RecordItem_Click" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemRecord}"></MenuItem>
+					<MenuItem Name="RecordItem" Click="RecordItem_Click" IsCheckable="True" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemRecord}" Checked="RecordItem_CheckedChanged" Unchecked="RecordItem_CheckedChanged"></MenuItem>
 					<MenuItem Name="KbdPenItem" Click="KbdPenItem_Click" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemKeyboard}"></MenuItem>
 				</Menu>
 				<Button Name="CloseButton" Style="{DynamicResource TileStickyNoteBubbleCloseButton}" Click="CloseButton_Click"></Button>
 			</Grid>
 			<Grid Name="NoteControlPart" DockPanel.Dock="Top">
-				
+				<Grid Name="NoteRecordPart" Visibility="Collapsed" Style="{DynamicResource TileStickyNoteBubbleRecordContainer}">
+					<DockPanel>
+						<Grid Style="{DynamicResource TileStickyNoteBubbleRecordControlsPart}">
+							<Image Name="RecordButtonTray" Style="{DynamicResource TileStickyNoteBubbleRecordTray}"></Image>
+							<Button Name="PlayButton" Click="PlayButton_Click" Style="{DynamicResource TileStickyNoteBubblePlayButton}"></Button>
+							<Button Name="RecordButton" Click="RecordButton_Click" Style="{DynamicResource TileStickyNoteBubbleRecordButton}"></Button>
+						</Grid>
+						<TextBlock Name="RecordAudioInfo" Style="{DynamicResource TileStickyNoteBubbleRecordAudioInfo}">00:00</TextBlock>
+						<Slider Name="RecordAudioSlider" Style="{DynamicResource TileStickyNoteBubbleRecordAudioSlider}" PreviewMouseLeftButtonDown="RecordAudioSlider_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="RecordAudioSlider_PreviewMouseLeftButtonUp"></Slider>
+					</DockPanel>
+				</Grid>
 			</Grid>
 			<Grid Name="NoteSizer" DockPanel.Dock="Bottom">
 				<Thumb Name="ThumbSizeChanger" Style="{DynamicResource TileStickyNoteBubbleResizeCornerThumb}" DragDelta="ThumbSizeChanger_DragDelta"></Thumb>
 			</Grid>
 			<Grid Name="NoteContent">
-				<local:NoteContentPanel x:Name="ContentPanel" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"></local:NoteContentPanel>
+				<local:NoteContentPanel x:Name="ContentPanel" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" ContentChanged="ContentPanel_ContentChanged"></local:NoteContentPanel>
 			</Grid>
 		</DockPanel>
     </Grid>

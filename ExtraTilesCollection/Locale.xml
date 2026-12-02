@@ -1,15 +1,101 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <res id="PKG_NAME">
-    <locale name="zh-CN">格外小工具合集</locale>
-    <locale name="en-US">Extra Tiles Collection</locale>
-  </res>
-  <res id="PKG_DESC">
-    <locale name="zh-CN">本合集是根据分析 Windows Longhorn 现有磁贴后，制作的一个合集。合集的这些磁贴区别于其他附带磁贴，是相对来说比较扩展的功能。</locale>
-    <locale name="en-US">This collection was created based on an analysis of the existing tiles in Windows Longhorn. The tiles in this collection differ from other bundled tiles in that they provide relatively more extended functionality.</locale>
-  </res>
-  <res id="TILE_STICKYNOTE_DISPNAME">
-    <locale name="zh-CN">便笺</locale>
-    <locale name="en-US">Sticky Note</locale>
-  </res>
+  <resource id="PKG_NAME">
+    <lang name="zh-CN">额外小工具合集</lang>
+    <lang name="en-US">Extra Tiles Collection</lang>
+  </resource>
+  <resource id="PKG_DESC">
+    <lang name="zh-CN">本合集是根据分析 Windows Longhorn 现有磁贴后，制作的一个合集。合集的这些磁贴区别于其他附带磁贴，是相对来说比较扩展的功能。</lang>
+    <lang name="en-US">This collection was created based on an analysis of the existing tiles in Windows Longhorn. The tiles in this collection differ from other bundled tiles in that they provide relatively more extended functionality.</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_DISPNAME">
+    <lang name="zh-CN">便笺</lang>
+    <lang name="en-US">Sticky Note</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_NEWSTICKY">
+    <lang name="zh-CN">新便笺</lang>
+    <lang name="en-US">New Note</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_NEW">
+    <lang name="en-US">New Sticky Note - Creates quick text, image, or audio notes that you can attach to files and folders.</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_NEW_YELLOW">
+    <lang name="zh-CN">黄色</lang>
+    <lang name="en-US">Yellow</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_NEW_PINK">
+    <lang name="zh-CN">粉色</lang>
+    <lang name="en-US">Pink</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_NEW_GREEN">
+    <lang name="zh-CN">绿色</lang>
+    <lang name="en-US">Green</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_NEW_BLUE">
+    <lang name="zh-CN">蓝色</lang>
+    <lang name="en-US">Blue</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_NEW_WHITE">
+    <lang name="zh-CN">白色</lang>
+    <lang name="en-US">White</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_SNIP">
+    <lang name="en-US">Start Snippet - Captures part or all of your screen and saves it as an image on a Sticky Note.</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_SNIP_FREEFORM">
+    <lang name="zh-CN">任意形状</lang>
+    <lang name="en-US">Freeform</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_SNIP_RECTANGLE">
+    <lang name="zh-CN">矩形</lang>
+    <lang name="en-US">Rectangle</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_SNIP_WINDOW">
+    <lang name="zh-CN">窗口</lang>
+    <lang name="en-US">Window</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_SNIP_FULLSCREEN">
+    <lang name="zh-CN">全屏幕</lang>
+    <lang name="en-US">Full Screen</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_TILE_FOLDER">
+    <lang name="zh-CN">打开存储文件夹</lang>
+    <lang name="en-US">Open Store Folder</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS">
+    <lang name="zh-CN">工具</lang>
+    <lang name="en-US">Tools</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_COPY">
+    <lang name="zh-CN">复制</lang>
+    <lang name="en-US">Copy</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_PASTE">
+    <lang name="zh-CN">粘贴</lang>
+    <lang name="en-US">Paste</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_TOPMOST">
+    <lang name="zh-CN">总在顶层</lang>
+    <lang name="en-US">Always on Top</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_COLOR">
+    <lang name="zh-CN">颜色...</lang>
+    <lang name="en-US">Color...</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_SEARCHABLE">
+    <lang name="zh-CN">可搜索文本...</lang>
+    <lang name="en-US">Searchable Text...</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_MAIL">
+    <lang name="zh-CN">发送到邮件收件人...</lang>
+    <lang name="en-US">Send to Mail Recipient...</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_OPTIONS">
+    <lang name="zh-CN">选项...</lang>
+    <lang name="en-US">Options...</lang>
+  </resource>
+  <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_HELP">
+    <lang name="zh-CN">帮助</lang>
+    <lang name="en-US">Help</lang>
+  </resource>
 </resources>
