@@ -19,6 +19,7 @@ namespace WindowsModern.StickyNote
 		public static Config TileConfig { get; private set; }
 		private static Window contentScreenshotContainer = null;
 		private TilePanel tilePanel = null;
+		private FlyoutPanel flyoutPanel = null;
 		public override void Initialize ()
 		{
 			Instance = this;
@@ -87,6 +88,23 @@ namespace WindowsModern.StickyNote
 			TileConfig?.Dispose ();
 			TileConfig = null;
 			Instance = null;
+		}
+		public override void Flyout_Initialize (object sender, FlyoutAboutEventArgs e)
+		{
+			(flyoutPanel?.Parent as Panel)?.Children?.Clear ();
+			if (flyoutPanel == null) flyoutPanel = new FlyoutPanel ();
+			e.ClientArea.Children.Add (flyoutPanel);
+		}
+		public override void Flyout_Closed (object sender, EventArgs e)
+		{
+			(flyoutPanel?.Parent as Panel)?.Children?.Clear ();
+		}
+		public void SetTilePanelData (StickyNoteStoreData snsdata)
+		{
+			if (tilePanel != null)
+			{
+				tilePanel.StoreData = snsdata;
+			}
 		}
 	}
 }

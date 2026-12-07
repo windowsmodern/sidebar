@@ -44,6 +44,10 @@
       <HintPath>..\packages\Win32ThemeStyle.WPF.1.0.25\lib\net40\PresentationFramework.Theme.dll</HintPath>
       <Private>True</Private>
     </Reference>
+    <Reference Include="SimpleMapi.NET, Version=1.2.1.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\Simple-MAPI.NET.1.2.1\lib\net40\SimpleMapi.NET.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
@@ -67,6 +71,9 @@
     <Compile Include="StickyNote\AudioRecordPlay.cs" />
     <Compile Include="StickyNote\Config.cs" />
     <Compile Include="StickyNote\FileName.cs" />
+    <Compile Include="StickyNote\FlyoutPanel.xaml.cs">
+      <DependentUpon>FlyoutPanel.xaml</DependentUpon>
+    </Compile>
     <Compile Include="StickyNote\NoteContentPanel.cs" />
     <Compile Include="StickyNote\MaskRegionHelper.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -76,6 +83,12 @@
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
     <Compile Include="StickyNote\ImageMapping.cs" />
+    <Compile Include="StickyNote\SnippingForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="StickyNote\StickyNoteBubblePanel.xaml.cs">
+      <DependentUpon>StickyNoteBubblePanel.xaml</DependentUpon>
+    </Compile>
     <Compile Include="StickyNote\StickyNoteBubble.xaml.cs">
       <DependentUpon>StickyNoteBubble.xaml</DependentUpon>
     </Compile>
@@ -89,6 +102,10 @@
     <Compile Include="StickyNote\XmlSerialize.cs" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\CoreLib\CoreLib.csproj">
+      <Project>{61407357-f222-4705-b8ff-96f6ac80617a}</Project>
+      <Name>CoreLib</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Native\Native.csproj">
       <Project>{52309125-e452-4d6f-8672-a49d8b52b2d9}</Project>
       <Name>Native</Name>
@@ -99,6 +116,14 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <Page Include="StickyNote\FlyoutPanel.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="StickyNote\StickyNoteBubblePanel.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="StickyNote\StickyNoteBubble.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>

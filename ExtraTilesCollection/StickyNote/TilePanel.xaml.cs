@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -156,10 +157,113 @@ namespace WindowsModern.StickyNote
 			Tile.Bubbles.Add (bubble);
 			bubble.Show ();
 			StoreData = storeData;
+			NewButtonPopup.IsOpen = false;
 		}
 		private void SnipButton_CommandButtonClick (object sender, RoutedEventArgs e)
 		{
-
+			SnipButtonPopup.IsOpen = false;
+			SnipMethod method = SnipMethod.Marquee; // 默认矩形
+			if (sender == SnipButtonFreeform) method = SnipMethod.Lasso;
+			else if (sender == SnipButtonRect) method = SnipMethod.Marquee;
+			else if (sender == SnipButtonWindow) method = SnipMethod.ActiveWindow;
+			else if (sender == SnipButtonFull) method = SnipMethod.FullScreen;
+			StartSnip (method);
+		}
+		[DllImport ("gdi32.dll")]
+		private static extern bool DeleteObject (IntPtr hObject);
+		private void StartSnip (SnipMethod method)
+		{
+			Dispatcher.BeginInvoke (new Action (() =>
+			{
+				if (method == SnipMethod.FullScreen)
+				{
+					using (var bmp = new System.Drawing.Bitmap (System.Windows.Forms.Screen.PrimaryScreen.Bounds.Width, System.Windows.Forms.Screen.PrimaryScreen.Bounds.Height))
+					{
+						using (var g = System.Drawing.Graphics.FromImage (bmp))
+						{
+							g.CopyFromScreen (0, 0, 0, 0, bmp.Size);
+						}
+						IntPtr hBitmap = bmp.GetHbitmap ();
+						try
+						{
+							BitmapSource bs = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap (
+								hBitmap, IntPtr.Zero, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions ());
+							bs.Freeze ();
+							CopyToClipboard (bs);
+							CreateSnipStickyNote (bs);
+						}
+						finally
+						{
+							DeleteObject (hBitmap);
+						}
+					}
+					return;
+				}
+				SnippingForm snipForm = new SnippingForm (method);
+				try
+				{
+					System.Windows.Forms.DialogResult result = snipForm.ShowDialog ();
+					if (result == System.Windows.Forms.DialogResult.OK && snipForm.CroppedImage != null)
+					{
+						IntPtr hBitmap = IntPtr.Zero;
+						try
+						{
+							hBitmap = snipForm.CroppedImage.GetHbitmap ();
+							BitmapSource bs = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap (
+								hBitmap, IntPtr.Zero, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions ());
+							bs.Freeze ();
+							CopyToClipboard (bs);
+							CreateSnipStickyNote (bs);
+						}
+						finally
+						{
+							if (hBitmap != IntPtr.Zero) DeleteObject (hBitmap);
+						}
+					}
+				}
+				catch (Exception ex)
+				{
+					MessageBox.Show ("Snipped Error: " + ex.Message);
+				}
+				finally
+				{
+					snipForm.Dispose ();
+				}
+			}), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+		}
+		private void CopyToClipboard (BitmapSource image)
+		{
+			if (image == null) return;
+			try
+			{
+				DataObject data = new DataObject ();
+				data.SetData (DataFormats.Bitmap, data, true);
+				//data.SetData ("PNG", image, true);
+				Clipboard.SetDataObject (data, true);
+			}
+			catch (Exception ex)
+			{
+				System.Diagnostics.Debug.WriteLine ("Write clipboard error: " + ex.Message);
+			}
+		}
+		private void CreateSnipStickyNote (BitmapSource croppedImage)
+		{
+			var bubble = new StickyNoteBubble ();
+			var storeData = new StickyNoteStoreData ();
+			var contentData = new StickyNoteContent ();
+			contentData.Screenshot = croppedImage;
+			storeData.Content = contentData;
+			double targetWidth = Math.Max (croppedImage.Width + 20, 306);
+			double targetHeight = Math.Max (croppedImage.Height + 70, 231);
+			storeData.Size = new Size (targetWidth, targetHeight);
+			var defObj = TryFindResource ("TileStickyNoteFillDefault");
+			Color background = defObj == null ? Color.FromRgb (0xFB, 0xF7, 0xCB) : (Color)defObj;
+			storeData.BackgroundColor = background.ToDrawingColor ().Value;
+			storeData.Position = new Point (Mouse.GetPosition (null).X + 20, Mouse.GetPosition (null).Y + 20);
+			bubble.NoteStoreData = storeData;
+			Tile.Bubbles.Add (bubble);
+			bubble.Show ();
+			StoreData = storeData;
 		}
 		private void NoteContentContainer_SizeChanged (object sender, SizeChangedEventArgs e)
 		{
@@ -174,5 +278,12 @@ namespace WindowsModern.StickyNote
 			}
 			catch { }
 		}
+	}
+	public enum SnipMethod
+	{
+		Lasso = 1,      // 自由/套索 (当前先以矩形框选代替)
+		Marquee,        // 矩形框选
+		FullScreen,     // 全屏截图
+		ActiveWindow    // 活动窗口
 	}
 }

@@ -12,10 +12,6 @@
     <lang name="zh-CN">便笺</lang>
     <lang name="en-US">Sticky Note</lang>
   </resource>
-  <resource id="TILE_STICKYNOTE_BUBBLE_NEWSTICKY">
-    <lang name="zh-CN">新便笺</lang>
-    <lang name="en-US">New Note</lang>
-  </resource>
   <resource id="TILE_STICKYNOTE_TILE_NEW">
     <lang name="en-US">New Sticky Note - Creates quick text, image, or audio notes that you can attach to files and folders.</lang>
   </resource>
@@ -62,6 +58,18 @@
     <lang name="zh-CN">打开存储文件夹</lang>
     <lang name="en-US">Open Store Folder</lang>
   </resource>
+	<resource id="TILE_STICKYNOTE_FLYOUT_PLACEONDESKTOP">
+		<lang name="zh-CN">放置在桌面</lang>
+		<lang name="en-US">Place on desktop</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_FLYOUT_VIEWALL">
+		<lang name="zh-CN">显示所有便笺</lang>
+		<lang name="en-US">View all sticky notes</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_NEWSTICKY">
+		<lang name="zh-CN">新便笺</lang>
+		<lang name="en-US">New Note</lang>
+	</resource>
   <resource id="TILE_STICKYNOTE_BUBBLE_TOOLS">
     <lang name="zh-CN">工具</lang>
     <lang name="en-US">Tools</lang>
@@ -98,4 +106,80 @@
     <lang name="zh-CN">帮助</lang>
     <lang name="en-US">Help</lang>
   </resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_MAIL_THEME">
+		<lang name="zh-CN">有人向您转发了一张便签</lang>
+		<lang name="en-US">You have been forwarded a stickynote</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_MAIL_EXCEPTION">
+		<lang name="zh-CN">邮件发送失败</lang>
+		<lang name="en-US">Mail Error</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_MAIL_EXCEPTION_CONTENT">
+		<lang name="zh-CN">无法唤醒默认邮件客户端：\n{0}</lang>
+		<lang name="en-US">Failed to launch default email client:\n{0}</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_FONT">
+		<lang name="zh-CN">字体...</lang>
+		<lang name="en-US">Font...</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_BOLD">
+		<lang name="zh-CN">粗体</lang>
+		<lang name="en-US">Bold</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_ITALIC">
+		<lang name="zh-CN">斜体</lang>
+		<lang name="en-US">Italic</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_UNDERLINE">
+		<lang name="zh-CN">下划线</lang>
+		<lang name="en-US">Underline</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_ALIGN_LEFT">
+		<lang name="zh-CN">左对齐</lang>
+		<lang name="en-US">Align Left</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_ALIGN_CENTER">
+		<lang name="zh-CN">居中对齐</lang>
+		<lang name="en-US">Align Center</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_ALIGN_RIGHT">
+		<lang name="zh-CN">右对齐</lang>
+		<lang name="en-US">Align Right</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_COLOR">
+		<lang name="zh-CN">字体颜色...</lang>
+		<lang name="en-US">Font Color...</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_INK">
+		<lang name="zh-CN">墨迹...</lang>
+		<lang name="en-US">Ink...</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_INK_PEN">
+		<lang name="zh-CN">画笔模式</lang>
+		<lang name="en-US">Pen Mode</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_INK_ERASER">
+		<lang name="zh-CN">橡皮擦模式</lang>
+		<lang name="en-US">Eraser Mode</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_INK_SELECT">
+		<lang name="zh-CN">选择模式</lang>
+		<lang name="en-US">Select Mode</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_INK_COLOR">
+		<lang name="zh-CN">墨迹颜色...</lang>
+		<lang name="en-US">Ink Color...</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_INK_SIZE_THIN">
+		<lang name="zh-CN">细</lang>
+		<lang name="en-US">Thin</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_INK_SIZE_MEDIUM">
+		<lang name="zh-CN">中</lang>
+		<lang name="en-US">Medium</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLS_INK_SIZE_THICK">
+		<lang name="zh-CN">粗</lang>
+		<lang name="en-US">Thick</lang>
+	</resource>
 </resources>

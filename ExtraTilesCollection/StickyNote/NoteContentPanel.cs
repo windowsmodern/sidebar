@@ -22,9 +22,9 @@ namespace WindowsModern.StickyNote
 		public static readonly DependencyProperty TextBoxFontSizeProperty = DependencyProperty.Register (nameof (TextBoxFontSize), typeof (double?), typeof (NoteContentPanel), new PropertyMetadata (null, OnTextStyleChanged));
 		public static readonly DependencyProperty TextBoxFontWeightProperty = DependencyProperty.Register (nameof (TextBoxFontWeight), typeof (FontWeight?), typeof (NoteContentPanel), new PropertyMetadata (null, OnTextStyleChanged));
 		public static readonly DependencyProperty TextBoxFontFamilyProperty = DependencyProperty.Register (nameof (TextBoxFontFamily), typeof (FontFamily), typeof (NoteContentPanel), new PropertyMetadata (null, OnTextStyleChanged));
-		private readonly Image ScreenshotContent;
-		private readonly RichTextBox TextContent;
-		private readonly InkCanvas InkContent;
+		internal readonly Image ScreenshotContent;
+		internal readonly RichTextBox TextContent;
+		internal readonly InkCanvas InkContent;
 		private StickyNoteContent stickyNoteContent;
 		private NoteContentMode contentMode;
 		private bool isSyncing;

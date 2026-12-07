@@ -694,8 +694,16 @@
 		<Setter Property="VerticalAlignment" Value="Bottom"></Setter>
 		<Setter Property="Cursor" Value="SizeNWSE"></Setter>
 	</Style>
+	<x:Null x:Key="TileStickyNoteBubbleMenuItemImageItemNormalImage"></x:Null>
 	<ImageSource x:Key="TileStickyNoteBubbleMenuItemImageItemHoverImage">..\..\Images\Sticky Note\Bubble\IconHoverButton.png</ImageSource>
 	<ImageSource x:Key="TileStickyNoteBubbleMenuItemImageItemActiveImage">..\..\Images\Sticky Note\Bubble\IconDownButton.png</ImageSource>
+	<x:Null x:Key="TileStickyNoteBubbleMenuItemImageItemDisabledImage"></x:Null>
+	<x:Null x:Key="TileStickyNoteBubbleMenuItemImageItemFocusImage"></x:Null>
+	<x:Null x:Key="TileStickyNoteBubbleMenuItemImageItemCheckedNormalImage"></x:Null>
+	<ImageSource x:Key="TileStickyNoteBubbleMenuItemImageItemCheckedHoverImage">..\..\Images\Sticky Note\Bubble\IconHoverButton.png</ImageSource>
+	<ImageSource x:Key="TileStickyNoteBubbleMenuItemImageItemCheckedActiveImage">..\..\Images\Sticky Note\Bubble\IconDownButton.png</ImageSource>
+	<x:Null x:Key="TileStickyNoteBubbleMenuItemImageItemCheckedDisabledImage"></x:Null>
+	<x:Null x:Key="TileStickyNoteBubbleMenuItemImageItemCheckedFocusImage"></x:Null>
 	<Thickness x:Key="TileStickyNoteBubbleMenuItemImageItemBackgroundThickness">4</Thickness>
 	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemBackground" TargetType="HackButton">
 		<Setter Property="HoverSource" Value="{DynamicResource TileStickyNoteBubbleMenuItemImageItemHoverImage}"></Setter>
@@ -708,23 +716,31 @@
 		<Setter Property="CheckedNormalSource" Value="{DynamicResource TileStickyNoteBubbleMenuItemImageItemActiveImage}"></Setter>
 		<Setter Property="HackThickness" Value="{DynamicResource TileStickyNoteBubbleMenuItemImageItemBackgroundThickness}"></Setter>
 	</Style>
+	<ImageSource x:Key="TileStickyNoteBubbleMenuItemImageItemDeleteForegroundNormalImage">..\..\Images\Sticky Note\Bubble\DeleteNormal.png</ImageSource>
 	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemDeleteForeground" TargetType="HackButton">
+		<Setter Property="Tag" Value="Delete"></Setter>
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\DeleteNormal.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\DeleteHover.png"></Setter>
 		<Setter Property="ActiveSource" Value="..\..\Images\Sticky Note\Bubble\DeleteDown.png"></Setter>
 	</Style>
+	<ImageSource x:Key="TileStickyNoteBubbleMenuItemImageItemRecordForegroundNormalImage">..\..\Images\Sticky Note\Bubble\AudioNormal.png</ImageSource>
 	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemRecordForeground" TargetType="HackToggleButton">
+		<Setter Property="Tag" Value="Record"></Setter>
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\AudioNormal.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\AudioHover.png"></Setter>
 		<Setter Property="ActiveSource" Value="..\..\Images\Sticky Note\Bubble\AudioDown.png"></Setter>
 		<Setter Property="CheckedNormalSource" Value="..\..\Images\Sticky Note\Bubble\AudioDown.png"></Setter>
 	</Style>
+	<ImageSource x:Key="TileStickyNoteBubbleMenuItemImageItemKeyboardForegroundNormalImage">..\..\Images\Sticky Note\Bubble\KBNormal.png</ImageSource>
 	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemKeyboardForeground" TargetType="HackButton">
+		<Setter Property="Tag" Value="Keyboard"></Setter>
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\KBNormal.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\KBHover.png"></Setter>
 		<Setter Property="ActiveSource" Value="..\..\Images\Sticky Note\Bubble\KBDown.png"></Setter>
 	</Style>
+	<ImageSource x:Key="TileStickyNoteBubbleMenuItemImageItemPenForegroundNormalImage">..\..\Images\Sticky Note\Bubble\PenKBToggleNormal.png</ImageSource>
 	<Style x:Key="TileStickyNoteBubbleMenuItemImageItemPenForeground" TargetType="HackButton">
+		<Setter Property="Tag" Value="Pen"></Setter>
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\PenKBToggleNormal.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\PenKBToggleHover.png"></Setter>
 		<Setter Property="ActiveSource" Value="..\..\Images\Sticky Note\Bubble\PenKBToggleDown.png"></Setter>
@@ -801,56 +817,66 @@
 	<ImageSource x:Key="TileStickyNoteBubbleRecordButtonsBackgroundBigImage">..\..\Images\Sticky Note\Bubble\ButtonBig.png</ImageSource>
 	<ImageSource x:Key="TileStickyNoteBubbleRecordButtonsBackgroundSmallImage">..\..\Images\Sticky Note\Bubble\ButtonSmall.png</ImageSource>
 	<Style x:Key="TileStickyNoteBubbleRecordButtonsBackgroundBig" TargetType="Image">
+		<Setter Property="Tag" Value="Big"></Setter>
 		<Setter Property="Source" Value="{DynamicResource TileStickyNoteBubbleRecordButtonsBackgroundBigImage}"></Setter>
 		<Setter Property="Width" Value="30"></Setter>
 		<Setter Property="Height" Value="30"></Setter>
 		<Setter Property="VerticalAlignment" Value="Top"></Setter>
 	</Style>
 	<Style x:Key="TileStickyNoteBubbleRecordButtonsBackgroundSmall" TargetType="Image">
+		<Setter Property="Tag" Value="Small"></Setter>
 		<Setter Property="Source" Value="{DynamicResource TileStickyNoteBubbleRecordButtonsBackgroundSmallImage}"></Setter>
 		<Setter Property="Width" Value="22"></Setter>
 		<Setter Property="Height" Value="22"></Setter>
 		<Setter Property="VerticalAlignment" Value="Top"></Setter>
 	</Style>
+	<ImageSource x:Key="TileStickyNoteBubblePlayButtonForegroundDisabledImage">..\..\Images\Sticky Note\Bubble\PlayInactive.png</ImageSource>
 	<Style x:Key="TileStickyNoteBubblePlayButtonForeground" TargetType="HackButton">
 		<Setter Property="Width" Value="31"></Setter>
 		<Setter Property="Height" Value="31"></Setter>
 		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
 		<Setter Property="VerticalAlignment" Value="Top"></Setter>
 		<Setter Property="TrackOwnerState" Value="True"></Setter>
+		<Setter Property="Tag" Value="Play"></Setter>
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\Play.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\PlayHover.png"></Setter>
 		<Setter Property="DisabledSource" Value="..\..\Images\Sticky Note\Bubble\PlayInactive.png"></Setter>
 		<Setter Property="TransitionDuration" Value="00:00:00.15"></Setter>
 	</Style>
+	<ImageSource x:Key="TileStickyNoteBubblePauseButtonForegroundDisabledImage">..\..\Images\Sticky Note\Bubble\PauseInactive.png</ImageSource>
 	<Style x:Key="TileStickyNoteBubblePauseButtonForeground" TargetType="HackButton">
 		<Setter Property="Width" Value="31"></Setter>
 		<Setter Property="Height" Value="31"></Setter>
 		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
 		<Setter Property="VerticalAlignment" Value="Top"></Setter>
 		<Setter Property="TrackOwnerState" Value="True"></Setter>
+		<Setter Property="Tag" Value="Pause"></Setter>
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\Pause.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\PauseHover.png"></Setter>
 		<Setter Property="DisabledSource" Value="..\..\Images\Sticky Note\Bubble\PauseInactive.png"></Setter>
 		<Setter Property="TransitionDuration" Value="00:00:00.15"></Setter>
 	</Style>
+	<ImageSource x:Key="TileStickyNoteBubbleRecordButtonForegroundDisabledImage">..\..\Images\Sticky Note\Bubble\RecordInactive.png</ImageSource>
 	<Style x:Key="TileStickyNoteBubbleRecordButtonForeground" TargetType="HackButton">
 		<Setter Property="Width" Value="23"></Setter>
 		<Setter Property="Height" Value="23"></Setter>
 		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
 		<Setter Property="VerticalAlignment" Value="Top"></Setter>
 		<Setter Property="TrackOwnerState" Value="True"></Setter>
+		<Setter Property="Tag" Value="Record"></Setter>
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\Record.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\RecordHover.png"></Setter>
 		<Setter Property="DisabledSource" Value="..\..\Images\Sticky Note\Bubble\RecordInactive.png"></Setter>
 		<Setter Property="TransitionDuration" Value="00:00:00.15"></Setter>
 	</Style>
+	<x:Null x:Key="TileStickyNoteBubbleStopButtonForegroundDisabledImage"></x:Null>
 	<Style x:Key="TileStickyNoteBubbleStopButtonForeground" TargetType="HackButton">
 		<Setter Property="Width" Value="23"></Setter>
 		<Setter Property="Height" Value="23"></Setter>
 		<Setter Property="HorizontalAlignment" Value="Left"></Setter>
 		<Setter Property="VerticalAlignment" Value="Top"></Setter>
 		<Setter Property="TrackOwnerState" Value="True"></Setter>
+		<Setter Property="Tag" Value="Stop"></Setter>
 		<Setter Property="NormalSource" Value="..\..\Images\Sticky Note\Bubble\Stop.png"></Setter>
 		<Setter Property="HoverSource" Value="..\..\Images\Sticky Note\Bubble\StopHover.png"></Setter>
 		<Setter Property="TransitionDuration" Value="00:00:00.15"></Setter>
@@ -925,8 +951,357 @@
 		<Setter Property="VerticalAlignment" Value="Center"></Setter>
 		<Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}"></Setter>
 	</Style>
+	<ImageSource x:Key="TileStickyNoteBubbleRecordAudioSliderGutterImageNormal">..\..\Images\Sticky Note\Bubble\ProgressSliderGutter.png</ImageSource>
+	<ImageSource x:Key="TileStickyNoteBubbleRecordAudioSliderGutterImageHover">..\..\Images\Sticky Note\Bubble\ProgressSliderGutterHover.png</ImageSource>
+	<Thickness x:Key="TileStickyNoteBubbleRecordAudioSliderGutterImageHackThickness">3,0</Thickness>
+	<Style x:Key="TileStickyNoteBubbleRecordAudioSliderGutter" TargetType="HackBorder">
+		<Setter Property="Source" Value="{DynamicResource TileStickyNoteBubbleRecordAudioSliderGutterImageNormal}"></Setter>
+		<Setter Property="HackThickness" Value="{DynamicResource TileStickyNoteBubbleRecordAudioSliderGutterImageHackThickness}"></Setter>
+		<Setter Property="Height" Value="7"></Setter>
+	</Style>
+	<ImageSource x:Key="TileStickyNoteBubbleRecordAudioSliderHandleImageNormal">..\..\Images\Sticky Note\Bubble\ProgressSliderHandle.png</ImageSource>
+	<ImageSource x:Key="TileStickyNoteBubbleRecordAudioSliderHandleImageHover">..\..\Images\Sticky Note\Bubble\ProgressSliderHandleHover.png</ImageSource>
+	<Style x:Key="TileStickyNoteBubbleRecordAudioSliderHandleImage" TargetType="HackButton">
+		<Setter Property="NormalSource" Value="{DynamicResource TileStickyNoteBubbleRecordAudioSliderHandleImageNormal}"></Setter>
+		<Setter Property="HoverSource" Value="{DynamicResource TileStickyNoteBubbleRecordAudioSliderHandleImageHover}"></Setter>
+		<Setter Property="HackThickness" Value="{DynamicResource TileStickyNoteBubbleRecordAudioSliderGutterImageHackThickness}"></Setter>
+		<Setter Property="TransitionDuration" Value="00:00:00.15"></Setter>
+		<Setter Property="Width" Value="23"></Setter>
+		<Setter Property="Height" Value="11"></Setter>
+		<Setter Property="TrackOwnerState" Value="True"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleRecordAudioSliderHandle" TargetType="Thumb">
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Thumb">
+					<Grid Background="Transparent">
+						<HackButton x:Name="PART_ThumbImage" Style="{DynamicResource TileStickyNoteBubbleRecordAudioSliderHandleImage}"></HackButton>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteBubbleRecordAudioSliderRepeatButtonStyle" TargetType="RepeatButton">
+		<Setter Property="FrameworkElement.OverridesDefaultStyle" Value="True" />
+		<Setter Property="IsTabStop" Value="False" />
+		<Setter Property="Focusable" Value="False" />
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="RepeatButton">
+					<Border Background="Transparent"></Border>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
 	<Style x:Key="TileStickyNoteBubbleRecordAudioSlider" TargetType="Slider">
 		<Setter Property="Margin" Value="10,0"></Setter>
 		<Setter Property="VerticalAlignment" Value="Center"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Slider">
+					<Border Background="{TemplateBinding Control.Background}" BorderBrush="{TemplateBinding Control.BorderBrush}" BorderThickness="{TemplateBinding Control.BorderThickness}" SnapsToDevicePixels="True">
+						<Grid>
+							<Grid.RowDefinitions>
+								<RowDefinition Height="Auto" />
+								<RowDefinition Height="Auto" MinHeight="{TemplateBinding FrameworkElement.MinHeight}" />
+								<RowDefinition Height="Auto" />
+							</Grid.RowDefinitions>
+							<TickBar Name="TopTick" Grid.Row="0" Visibility="Collapsed" Placement="Top" Fill="{TemplateBinding Control.Foreground}" Height="4" />
+							<TickBar Name="BottomTick" Grid.Row="2" Visibility="Collapsed" Placement="Bottom" Fill="{TemplateBinding Control.Foreground}" Height="4" />
+							<HackBorder Name="TrackBackground" Grid.Row="1" Margin="5,0" VerticalAlignment="center" Style="{DynamicResource TileStickyNoteBubbleRecordAudioSliderGutter}">
+								<Canvas Margin="-6,-1">
+									<Rectangle Name="PART_SelectionRange" Fill="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Height="4.0" Visibility="Hidden" StrokeThickness="1.0" Stroke="{DynamicResource {x:Static SystemColors.ControlDarkDarkBrushKey}}" />
+								</Canvas>
+							</HackBorder>
+							<Track Name="PART_Track" Grid.Row="1">
+								<Track.DecreaseRepeatButton>
+									<RepeatButton Command="{x:Static Slider.DecreaseLarge}" Style="{DynamicResource TileStickyNoteBubbleRecordAudioSliderRepeatButtonStyle}"/>
+								</Track.DecreaseRepeatButton>
+								<Track.IncreaseRepeatButton>
+									<RepeatButton Command="{x:Static Slider.IncreaseLarge}" Style="{DynamicResource TileStickyNoteBubbleRecordAudioSliderRepeatButtonStyle}"/>
+								</Track.IncreaseRepeatButton>
+								<Track.Thumb>
+									<Thumb Name="Thumb" Style="{DynamicResource TileStickyNoteBubbleRecordAudioSliderHandle}"></Thumb>
+								</Track.Thumb>
+							</Track>
+						</Grid>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="TrackBackground" Property="Source" Value="{DynamicResource TileStickyNoteBubbleRecordAudioSliderGutterImageHover}" />
+						</Trigger>
+						<Trigger Property="Slider.TickPlacement" Value="TopLeft">
+							<Setter TargetName="TopTick" Property="Visibility" Value="Visible" />
+							<Setter TargetName="TrackBackground" Property="Margin" Value="5,2,5,0" />
+						</Trigger>
+						<Trigger Property="Slider.TickPlacement" Value="BottomRight">
+							<Setter TargetName="BottomTick" Property="Visibility" Value="Visible" />
+							<Setter TargetName="TrackBackground" Property="Margin" Value="5,0,5,2" />
+						</Trigger>
+						<Trigger Property="Slider.TickPlacement" Value="Both">
+							<Setter TargetName="TopTick" Property="Visibility" Value="Visible" />
+							<Setter TargetName="BottomTick" Property="Visibility" Value="Visible" />
+						</Trigger>
+						<Trigger Property="Slider.IsSelectionRangeEnabled" Value="True">
+							<Setter TargetName="PART_SelectionRange" Property="Visibility" Value="Visible" />
+						</Trigger>
+						<Trigger Property="UIElement.IsKeyboardFocused" Value="True">
+							<Setter TargetName="Thumb" Property="Foreground" Value="#FF0000FF" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="TileStickyNoteFlyoutBackground" TargetType="Control">
+		<Setter Property="Background" Value="White"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Control">
+					<Border Background="{TemplateBinding Background}"></Border>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteFlyoutHeader" TargetType="TextBlock">
+		<Setter Property="DockPanel.Dock" Value="Top"></Setter>
+		<Setter Property="Margin" Value="16"></Setter>
+		<Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
+	</Style>
+	<Style x:Key="TileStickyNoteFlyoutBubble" TargetType="FrameworkElement">
+		<Setter Property="Margin" Value="16,0,16,16"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteFlyoutPageGuideContainer" TargetType="Grid">
+		<Setter Property="DockPanel.Dock" Value="Top"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteFlyoutPreviousButton" TargetType="Button">
+		<Setter Property="Width" Value="18"></Setter>
+		<Setter Property="Height" Value="18"></Setter>
+		<Setter Property="Margin" Value="16,0,16,16"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Ellipse Name="circle" Opacity="0" Stroke="#FF627BA0">
+							<Shape.Fill>
+								<RadialGradientBrush>
+									<Brush.RelativeTransform>
+										<TransformGroup>
+											<ScaleTransform CenterX="0.5" CenterY="0.5" ScaleX="1.692" ScaleY="1.692" />
+											<SkewTransform AngleX="0" AngleY="0" CenterX="0.5" CenterY="0.5" />
+											<RotateTransform Angle="0" CenterX="0.5" CenterY="0.5" />
+											<TranslateTransform X="0" Y="-0.3" />
+										</TransformGroup>
+									</Brush.RelativeTransform>
+									<GradientStop Color="#FFF0F8FE" Offset="0" />
+									<GradientStop Color="#FFE0F3FE" Offset="0.3" />
+									<GradientStop Color="#FF6FA7C5" Offset="0.701" />
+									<GradientStop Color="#FFB9D3E1" Offset="1" />
+									<GradientStop Color="#FF80B1CC" Offset="0.808" />
+									<GradientStop Color="#FF7DB1CC" Offset="0.58" />
+								</RadialGradientBrush>
+							</Shape.Fill>
+						</Ellipse>
+						<Grid>
+							<Path Name="arrow_Copy1" Stretch="Fill" Fill="#FF000262" Data="F1 M7,0 L3.5,4 L0,0 L7,0" Height="6" Width="10.5" RenderTransformOrigin="0.5,0.5" Stroke="#FFFFFFFF" StrokeLineJoin="Round" StrokeThickness="0.5" Margin="0,0,2,0">
+								<UIElement.RenderTransform>
+									<TransformGroup>
+										<ScaleTransform ScaleX="-1" ScaleY="1" />
+										<SkewTransform AngleX="0" AngleY="0" />
+										<RotateTransform Angle="90" />
+										<TranslateTransform X="0" Y="0" />
+									</TransformGroup>
+								</UIElement.RenderTransform>
+							</Path>
+						</Grid>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="UIElement.IsFocused" Value="True" />
+						<Trigger Property="Button.IsDefaulted" Value="True" />
+						<Trigger Property="UIElement.IsMouseOver" Value="True">
+							<Setter TargetName="circle" Property="UIElement.Opacity" Value="1" />
+						</Trigger>
+						<Trigger Property="IsPressed" Value="True">
+							<Setter TargetName="circle" Property="Shape.StrokeThickness" Value="1.5" />
+							<Setter TargetName="circle" Property="Shape.Fill">
+								<Setter.Value>
+									<RadialGradientBrush>
+										<Brush.RelativeTransform>
+											<TransformGroup>
+												<ScaleTransform CenterX="0.5" CenterY="0.5" ScaleX="1.241" ScaleY="1.5" />
+												<SkewTransform AngleX="0" AngleY="0" CenterX="0.5" CenterY="0.5" />
+												<RotateTransform Angle="0" CenterX="0.5" CenterY="0.5" />
+												<TranslateTransform X="0" Y="-0.231" />
+											</TransformGroup>
+										</Brush.RelativeTransform>
+										<GradientStop Color="#FFF0F8FE" Offset="0" />
+										<GradientStop Color="#FFE0F3FE" Offset="0.3" />
+										<GradientStop Color="#FF5295B9" Offset="0.679" />
+										<GradientStop Color="#FFB9D3E1" Offset="1" />
+										<GradientStop Color="#FF5697BA" Offset="0.799" />
+									</RadialGradientBrush>
+								</Setter.Value>
+							</Setter>
+							<Setter TargetName="circle" Property="UIElement.Opacity" Value="1" />
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False" />
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+		<Setter Property="Grid.Column" Value="0"></Setter>
+		<Style.Triggers>
+			<Trigger Property="UIElement.IsMouseOver" Value="True">
+				<Setter Property="UIElement.BitmapEffect">
+					<Setter.Value>
+						<OuterGlowBitmapEffect GlowColor="#FFFFFFFF" GlowSize="3" Opacity="0" />
+					</Setter.Value>
+				</Setter>
+			</Trigger>
+		</Style.Triggers>
+	</Style>
+	<Style x:Key="TileStickyNoteFlyoutNextButton" TargetType="Button">
+		<Setter Property="Width" Value="18"></Setter>
+		<Setter Property="Height" Value="18"></Setter>
+		<Setter Property="Margin" Value="16,0,16,16"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<Ellipse Name="circle" Opacity="0" Stroke="#FF627BA0">
+							<Shape.Fill>
+								<RadialGradientBrush>
+									<Brush.RelativeTransform>
+										<TransformGroup>
+											<ScaleTransform CenterX="0.5" CenterY="0.5" ScaleX="1.692" ScaleY="1.692" />
+											<SkewTransform AngleX="0" AngleY="0" CenterX="0.5" CenterY="0.5" />
+											<RotateTransform Angle="0" CenterX="0.5" CenterY="0.5" />
+											<TranslateTransform X="0" Y="-0.3" />
+										</TransformGroup>
+									</Brush.RelativeTransform>
+									<GradientStop Color="#FFF0F8FE" Offset="0" />
+									<GradientStop Color="#FFE0F3FE" Offset="0.3" />
+									<GradientStop Color="#FF6FA7C5" Offset="0.701" />
+									<GradientStop Color="#FFB9D3E1" Offset="1" />
+									<GradientStop Color="#FF80B1CC" Offset="0.808" />
+									<GradientStop Color="#FF7DB1CC" Offset="0.58" />
+								</RadialGradientBrush>
+							</Shape.Fill>
+						</Ellipse>
+						<Grid>
+							<Path Name="arrow_Copy" Stretch="Fill" Fill="#FF000262" Data="F1 M7,0 L3.5,4 L0,0 L7,0" Height="6" Width="10.5" RenderTransformOrigin="0.5,0.5" Margin="2,0,0,0" Stroke="#FFFFFFFF" StrokeLineJoin="Round" StrokeThickness="0.5">
+								<UIElement.RenderTransform>
+									<TransformGroup>
+										<ScaleTransform ScaleX="1" ScaleY="1" />
+										<SkewTransform AngleX="0" AngleY="0" />
+										<RotateTransform Angle="-90" />
+										<TranslateTransform X="0" Y="0" />
+									</TransformGroup>
+								</UIElement.RenderTransform>
+							</Path>
+						</Grid>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="UIElement.IsFocused" Value="True" />
+						<Trigger Property="Button.IsDefaulted" Value="True" />
+						<Trigger Property="UIElement.IsMouseOver" Value="True">
+							<Setter TargetName="circle" Property="UIElement.Opacity" Value="1" />
+						</Trigger>
+						<Trigger Property="IsPressed" Value="True">
+							<Setter TargetName="circle" Property="Shape.StrokeThickness" Value="1.5" />
+							<Setter TargetName="circle" Property="Shape.Fill">
+								<Setter.Value>
+									<RadialGradientBrush>
+										<Brush.RelativeTransform>
+											<TransformGroup>
+												<ScaleTransform CenterX="0.5" CenterY="0.5" ScaleX="1.241" ScaleY="1.5" />
+												<SkewTransform AngleX="0" AngleY="0" CenterX="0.5" CenterY="0.5" />
+												<RotateTransform Angle="0" CenterX="0.5" CenterY="0.5" />
+												<TranslateTransform X="0" Y="-0.231" />
+											</TransformGroup>
+										</Brush.RelativeTransform>
+										<GradientStop Color="#FFF0F8FE" Offset="0" />
+										<GradientStop Color="#FFE0F3FE" Offset="0.3" />
+										<GradientStop Color="#FF5295B9" Offset="0.679" />
+										<GradientStop Color="#FFB9D3E1" Offset="1" />
+										<GradientStop Color="#FF5697BA" Offset="0.799" />
+									</RadialGradientBrush>
+								</Setter.Value>
+							</Setter>
+							<Setter TargetName="circle" Property="UIElement.Opacity" Value="1" />
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False" />
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+		<Setter Property="Grid.Column" Value="2"></Setter>
+		<Style.Triggers>
+			<Trigger Property="UIElement.IsMouseOver" Value="True">
+				<Setter Property="UIElement.BitmapEffect">
+					<Setter.Value>
+						<OuterGlowBitmapEffect GlowColor="#FFFFFFFF" GlowSize="3" Opacity="0" />
+					</Setter.Value>
+				</Setter>
+			</Trigger>
+		</Style.Triggers>
+	</Style>
+	<Style x:Key="TileStickyNoteFlyoutCurrentNote" TargetType="TextBlock">
+		<Setter Property="VerticalAlignment" Value="Center"></Setter>
+		<Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
+		<Setter Property="Grid.Column" Value="1"></Setter>
+		<Setter Property="Margin" Value="0,0,0,16"></Setter>
+		<Setter Property="TextAlignment" Value="Center"></Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteFlyoutPlaceOnDesktopButton" TargetType="Button">
+		<Setter Property="Margin" Value="16,0,16,8"></Setter>
+		<Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}"></Setter>
+		<Setter Property="Foreground" Value="#385376"></Setter>
+		<Setter Property="Cursor" Value="Hand"></Setter>
+		<Setter Property="DockPanel.Dock" Value="Bottom"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<DockPanel Background="Transparent">
+						<Image Source="..\..\Images\Sticky Note\BulletImageID.png" VerticalAlignment="Center" Stretch="None" Margin="0,0,8,0"></Image>
+						<ContentPresenter Name="TextPart" Content="{TemplateBinding Content}" 
+									  TextElement.Foreground="{TemplateBinding Foreground}" 
+									  TextElement.FontFamily="{TemplateBinding FontFamily}"
+									  VerticalAlignment="Center"></ContentPresenter>
+					</DockPanel>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter Property="Foreground" Value="#2C73CF"></Setter>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileStickyNoteFlyoutViewAllStickyNoteButton" TargetType="Button">
+		<Setter Property="Margin" Value="16,0,16,16"></Setter>
+		<Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}"></Setter>
+		<Setter Property="Foreground" Value="#385376"></Setter>
+		<Setter Property="Cursor" Value="Hand"></Setter>
+		<Setter Property="DockPanel.Dock" Value="Bottom"></Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<DockPanel Background="Transparent">
+						<Image Source="..\..\Images\Sticky Note\BulletImageID.png" VerticalAlignment="Center" Stretch="None" Margin="0,0,8,0"></Image>
+						<ContentPresenter Name="TextPart" Content="{TemplateBinding Content}" 
+									  TextElement.Foreground="{TemplateBinding Foreground}" 
+									  TextElement.FontFamily="{TemplateBinding FontFamily}"
+									  VerticalAlignment="Center"></ContentPresenter>
+					</DockPanel>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter Property="Foreground" Value="#2C73CF"></Setter>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
 	</Style>
 </ResourceDictionary>

@@ -1,12 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -16,6 +19,7 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Sidebar;
+using Win32Mapi;
 
 namespace WindowsModern.StickyNote
 {
@@ -132,6 +136,7 @@ namespace WindowsModern.StickyNote
 					RecordItem.IsChecked = true;
 			}
 			Topmost = noteStoreData.Topmost;
+			ToolItemTopmost.IsChecked = Topmost;
 		}
 		private void NoteStoreData_PropertyChanged (object sender, System.ComponentModel.PropertyChangedEventArgs e)
 		{
@@ -151,12 +156,20 @@ namespace WindowsModern.StickyNote
 					break;
 				case nameof (noteStoreData.Topmost):
 					Topmost = noteStoreData.Topmost;
+					ToolItemTopmost.IsChecked = Topmost;
 					break;
 				case nameof (noteStoreData.BackgroundColor):
+					ResetMenuImageItemsColordStatus (DeleteItem, RecordItem, KbdPenItem);
+					ResetRecordButtonImagesColoredStatus (PlayButton, RecordButton);
 					UpdateImages ();
 					break;
 				case nameof (noteStoreData.IsFlat):
 					UpdateImages ();
+					break;
+				case nameof (noteStoreData.Size):
+					if (issizing) return;
+					Width = noteStoreData.Size.Width;
+					Height = noteStoreData.Size.Height;
 					break;
 			}
 			switch (e.PropertyName)
@@ -193,137 +206,108 @@ namespace WindowsModern.StickyNote
 			RecordButtonTray.Source = colorRecordTray;
 			UpdateMenuImageItems (DeleteItem, RecordItem, KbdPenItem);
 			UpdateRecordButtonImages (PlayButton, RecordButton);
+			if (RecordAudioSlider != null)
+			{
+				RecordAudioSlider.ApplyTemplate (); 
+				var thumb = RecordAudioSlider.Template.FindName ("PART_Track", RecordAudioSlider) as System.Windows.Controls.Primitives.Track;
+				if (thumb != null)
+				{
+					var thumbControl = thumb.Thumb;
+					if (thumbControl != null)
+					{
+						thumbControl.ApplyTemplate ();
+						var hackBtn = thumbControl.Template.FindName ("PART_ThumbImage", thumbControl) as HackButton;
+						if (hackBtn != null)
+						{
+							hackBtn.NormalSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleRecordAudioSliderHandleImageNormal"), drawingColor);
+							hackBtn.HoverSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleRecordAudioSliderHandleImageHover"), drawingColor);
+						}
+					}
+				}
+			}
+		}
+		public ImageSource GetResourceImageSource (object reskey)
+		{
+			try
+			{
+				var obj = TryFindResource (reskey);
+				if (obj is ImageSource) return obj as ImageSource;
+				else return null;
+			}
+			catch
+			{
+				return null;
+			}
 		}
 		private void UpdateMenuImageItems (params MenuItem [] mis)
 		{
 			var drawingColor = noteStoreData?.BackgroundColor ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB);
 			foreach (var mi in mis)
 			{
+				mi?.ApplyTemplate ();
 				var background = mi?.Template?.FindName ("PART_Background", mi) as HackButton;
 				var toggleBackground = mi?.Template?.FindName ("PART_Background", mi) as HackToggleButton;
 				var foreground = mi?.Template?.FindName ("PART_Foreground", mi) as HackButton;
 				var toggleForeground = mi?.Template?.FindName ("PART_Foreground", mi) as HackToggleButton;
 				if (background != null)
 				{
-					var isColored = background.Tag is bool && (bool)background.Tag;
-					if (!isColored)
-					{
-						background.Tag = true;
-						background.NormalSource = ImageColorMapper.MapImageColors (background.NormalSource, drawingColor);
-						background.HoverSource = ImageColorMapper.MapImageColors (background.HoverSource, drawingColor);
-						background.ActiveSource = ImageColorMapper.MapImageColors (background.ActiveSource, drawingColor);
-						background.FocusSource = ImageColorMapper.MapImageColors (background.FocusSource, drawingColor);
-						background.DisabledSource = ImageColorMapper.MapImageColors (background.DisabledSource, drawingColor);
-					}
+					background.NormalSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemNormalImage"), drawingColor);
+					background.HoverSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemHoverImage"), drawingColor);
+					background.ActiveSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemActiveImage"), drawingColor);
+					background.FocusSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemFocusImage"), drawingColor);
+					background.DisabledSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemDisabledImage"), drawingColor);
 				}
 				if (toggleBackground != null)
 				{
-					var isColored = toggleBackground.Tag is bool && (bool)toggleBackground.Tag;
-					if (!isColored)
-					{
-						toggleBackground.Tag = true;
-						toggleBackground.NormalSource = ImageColorMapper.MapImageColors (toggleBackground.NormalSource, drawingColor);
-						toggleBackground.HoverSource = ImageColorMapper.MapImageColors (toggleBackground.HoverSource, drawingColor);
-						toggleBackground.ActiveSource = ImageColorMapper.MapImageColors (toggleBackground.ActiveSource, drawingColor);
-						toggleBackground.FocusSource = ImageColorMapper.MapImageColors (toggleBackground.FocusSource, drawingColor);
-						toggleBackground.DisabledSource = ImageColorMapper.MapImageColors (toggleBackground.DisabledSource, drawingColor);
-						toggleBackground.CheckedNormalSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedNormalSource, drawingColor);
-						toggleBackground.CheckedHoverSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedHoverSource, drawingColor);
-						toggleBackground.CheckedActiveSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedActiveSource, drawingColor);
-						toggleBackground.CheckedFocusSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedFocusSource, drawingColor);
-						toggleBackground.CheckedDisabledSource = ImageColorMapper.MapImageColors (toggleBackground.CheckedDisabledSource, drawingColor);
-					}
+					toggleBackground.Tag = true;
+					toggleBackground.NormalSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemNormalImage"), drawingColor);
+					toggleBackground.HoverSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemHoverImage"), drawingColor);
+					toggleBackground.ActiveSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemActiveImage"), drawingColor);
+					toggleBackground.FocusSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemFocusImage"), drawingColor);
+					toggleBackground.DisabledSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemDisabledImage"), drawingColor);
+					toggleBackground.CheckedNormalSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemCheckedNormalImage"), drawingColor);
+					toggleBackground.CheckedHoverSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemCheckedHoverImage"), drawingColor);
+					toggleBackground.CheckedActiveSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemCheckedActiveImage"), drawingColor);
+					toggleBackground.CheckedFocusSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemCheckedFocusImage"), drawingColor);
+					toggleBackground.CheckedDisabledSource = ImageColorMapper.MapImageColors (GetResourceImageSource ("TileStickyNoteBubbleMenuItemImageItemCheckedDisabledImage"), drawingColor);
 				}
 				if (foreground != null)
 				{
-					var isColored = foreground.Tag is bool && (bool)foreground.Tag;
-					if (!isColored)
-					{
-						foreground.Tag = true;
-						foreground.NormalSource = ImageColorMapper.MapImageColors (foreground.NormalSource, drawingColor);
-					}
+					var itemstr = foreground.Tag as string;
+					foreground.NormalSource = ImageColorMapper.MapImageColors (GetResourceImageSource ($"TileStickyNoteBubbleMenuItemImageItem{itemstr}ForegroundNormalImage"), drawingColor);
 				}
 				if (toggleForeground != null)
 				{
-					var isColored = toggleForeground.Tag is bool && (bool)toggleForeground.Tag;
-					if (!isColored)
-					{
-						toggleForeground.Tag = true;
-						toggleForeground.NormalSource = ImageColorMapper.MapImageColors (toggleForeground.NormalSource, drawingColor);
-					}
+					var itemstr = toggleForeground.Tag as string;
+					toggleForeground.NormalSource = ImageColorMapper.MapImageColors (GetResourceImageSource ($"TileStickyNoteBubbleMenuItemImageItem{itemstr}ForegroundNormalImage"), drawingColor);
 				}
 			}
 		}
 		private void ResetMenuImageItemsColordStatus (params MenuItem [] mis)
 		{
-			var drawingColor = noteStoreData?.BackgroundColor ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB);
-			foreach (var mi in mis)
-			{
-				var background = mi?.Template?.FindName ("PART_Background", mi) as HackButton;
-				var toggleBackground = mi?.Template?.FindName ("PART_Background", mi) as HackToggleButton;
-				var foreground = mi?.Template?.FindName ("PART_Foreground", mi) as HackButton;
-				var toggleForeground = mi?.Template?.FindName ("PART_Foreground", mi) as HackToggleButton;
-				if (background != null)
-				{
-					background.Tag = null;
-				}
-				if (toggleBackground != null)
-				{
-					toggleBackground.Tag = null;
-				}
-				if (foreground != null)
-				{
-					foreground.Tag = null;
-				}
-				if (toggleForeground != null)
-				{
-					toggleForeground.Tag = null;
-				}
-			}
 		}
 		private void UpdateRecordButtonImages (params Button [] btns)
 		{
 			var drawingColor = noteStoreData?.BackgroundColor ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB);
 			foreach (var btn in btns)
 			{
+				btn?.ApplyTemplate ();
 				var background = btn?.Template?.FindName ("PART_Background", btn) as Image;
 				var foreground = btn?.Template?.FindName ("PART_Foreground", btn) as HackButton;
 				if (background != null)
 				{
-					var isColored = background.Tag is bool && (bool)background.Tag;
-					if (!isColored)
-					{
-						background.Tag = true;
-						background.Source = ImageColorMapper.MapImageColors (background.Source, drawingColor);
-					}
+					var sizestr = background.Tag as string;
+					background.Source = ImageColorMapper.MapImageColors (GetResourceImageSource ($"TileStickyNoteBubbleRecordButtonsBackground{sizestr}Image"), drawingColor);
 				}
 				if (foreground != null)
 				{
-					var isColored = foreground.Tag is bool && (bool)foreground.Tag;
-					if (!isColored)
-					{
-						foreground.Tag = true;
-						foreground.DisabledSource = ImageColorMapper.MapImageColors (foreground.DisabledSource, drawingColor);
-					}
+					var typestr = background.Tag as string;
+					foreground.DisabledSource = ImageColorMapper.MapImageColors (GetResourceImageSource ($"TileStickyNoteBubble{typestr}ButtonForeground"), drawingColor);
 				}
 			}
 		}
 		private void ResetRecordButtonImagesColoredStatus (params Button [] btns)
 		{
-			var drawingColor = noteStoreData?.BackgroundColor ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB);
-			foreach (var btn in btns)
-			{
-				var background = btn?.Template?.FindName ("PART_Background", btn) as Image;
-				var foreground = btn?.Template?.FindName ("PART_Foreground", btn) as HackButton;
-				if (background != null)
-				{
-					background.Tag = null;
-				}
-				if (foreground != null)
-				{
-					foreground.Tag = null;
-				}
-			}
 		}
 		private void NoteHeaderThumb_DragDelta (object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
 		{
@@ -719,6 +703,376 @@ namespace WindowsModern.StickyNote
 
 			RecordAudioSlider.Value = recoder.CurrentPosition.TotalSeconds;
 			RecordAudioInfo.Text = recoder.CurrentPosition.ToString (@"mm\:ss");
+		}
+		#region Tools
+		private const string CustomCAFFormat = "StickyNoteContent_CAF";
+		private const string InkSerializedFormat = "Ink Serialized Format";
+		private void ToolItemCopy_Click (object sender, RoutedEventArgs e)
+		{
+			DataObject data = new DataObject ();
+			if (ContentPanel.TextContent != null && ContentPanel.TextContent.Document != null)
+			{
+				TextRange textRange = new TextRange (ContentPanel.TextContent.Document.ContentStart, ContentPanel.TextContent.Document.ContentEnd);
+				if (!string.IsNullOrWhiteSpace (textRange.Text))
+				{
+					data.SetData (DataFormats.UnicodeText, textRange.Text);
+					using (MemoryStream ms = new MemoryStream ())
+					{
+						textRange.Save (ms, DataFormats.Rtf);
+						ms.Position = 0;
+						using (StreamReader sr = new StreamReader (ms))
+						{
+							data.SetData (DataFormats.Rtf, sr.ReadToEnd ());
+						}
+					}
+				}
+			}
+			if (ContentPanel.InkContent != null && ContentPanel.InkContent.Strokes.Count > 0)
+			{
+				using (MemoryStream ms = new MemoryStream ())
+				{
+					ContentPanel.InkContent.Strokes.Save (ms);
+					data.SetData (InkSerializedFormat, ms.ToArray ());
+				}
+			}
+			if (ContentPanel.ContentData != null)
+			{
+				BitmapSource bitmap = ContentPanel.ContentData.Screenshot as BitmapSource;
+				if (bitmap != null)
+				{
+					data.SetData (DataFormats.Bitmap, bitmap);
+				}
+				data.SetData (CustomCAFFormat, ContentPanel.ContentData);
+			}
+			try
+			{
+				Clipboard.SetDataObject (data, true);
+			}
+			catch (Exception ex)
+			{
+				System.Diagnostics.Debug.WriteLine ("Copy failed: " + ex.Message);
+			}
+		}
+		private void ToolItemPaste_Click (object sender, RoutedEventArgs e)
+		{
+			if (!Clipboard.ContainsData (DataFormats.UnicodeText) &&
+		!Clipboard.ContainsData (InkSerializedFormat) &&
+		!Clipboard.ContainsData (DataFormats.Bitmap) &&
+		!Clipboard.ContainsData (CustomCAFFormat))
+			{
+				return;
+			}
+			IDataObject dataObject = Clipboard.GetDataObject ();
+			if (dataObject == null) return;
+			if (ContentPanel.ContentMode == NoteContentMode.Text)
+			{
+				if (dataObject.GetDataPresent (DataFormats.Rtf))
+				{
+					string rtf = dataObject.GetData (DataFormats.Rtf) as string;
+					if (!string.IsNullOrEmpty (rtf))
+					{
+						ContentPanel.TextContent.Focus ();
+						TextRange textRange = new TextRange (ContentPanel.TextContent.Selection.Start, ContentPanel.TextContent.Selection.End);
+						using (MemoryStream ms = new MemoryStream (System.Text.Encoding.UTF8.GetBytes (rtf)))
+						{
+							textRange.Load (ms, DataFormats.Rtf);
+						}
+						return;
+					}
+				}
+				else if (dataObject.GetDataPresent (DataFormats.UnicodeText))
+				{
+					string text = dataObject.GetData (DataFormats.UnicodeText) as string;
+					if (!string.IsNullOrEmpty (text))
+					{
+						ContentPanel.TextContent.Focus ();
+						ContentPanel.TextContent.Selection.Text = text;
+						return;
+					}
+				}
+				else if (dataObject.GetDataPresent (DataFormats.Bitmap))
+				{
+					object bitmapObj = dataObject.GetData (DataFormats.Bitmap);
+					BitmapSource bitmap = bitmapObj as BitmapSource;
+					if (bitmap != null)
+					{
+						Image image = new Image ();
+						image.Source = bitmap;
+						image.Stretch = System.Windows.Media.Stretch.Uniform;
+						if (image.Source.Width > 300)
+						{
+							image.Width = 300;
+							image.Height = (300 / image.Source.Width) * image.Source.Height;
+						}
+						ContentPanel.TextContent.Focus ();
+						Paragraph para = ContentPanel.TextContent.CaretPosition.Paragraph;
+						if (para != null)
+						{
+							para.Inlines.Add (image);
+						}
+						else
+						{
+							Paragraph p = new Paragraph ();
+							p.Inlines.Add (image);
+							ContentPanel.TextContent.Document.Blocks.Add (p);
+						}
+						return;
+					}
+				}
+			}
+			if (ContentPanel.ContentMode == NoteContentMode.Ink)
+			{
+				if (dataObject.GetDataPresent (InkSerializedFormat))
+				{
+					byte [] inkData = dataObject.GetData (InkSerializedFormat) as byte [];
+					if (inkData != null)
+					{
+						try
+						{
+							StrokeCollection strokes = new StrokeCollection (new MemoryStream (inkData));
+							ContentPanel.InkContent.Strokes.Add (strokes);
+						}
+						catch
+						{
+						}
+						return;
+					}
+				}
+				else if (dataObject.GetDataPresent (DataFormats.UnicodeText))
+				{
+					string text = dataObject.GetData (DataFormats.UnicodeText) as string;
+					if (!string.IsNullOrEmpty (text))
+					{
+						ContentPanel.TextContent.Document.Blocks.Add (new Paragraph (new Run (text)));
+						return;
+					}
+				}
+			}
+		}
+		private void ToolItemTopmost_Click (object sender, RoutedEventArgs e)
+		{
+			if (noteStoreData == null) return;
+			noteStoreData.Topmost = !noteStoreData.Topmost;
+		}
+		private void ToolItemColor_Click (object sender, RoutedEventArgs e)
+		{
+			if (noteStoreData == null) return;
+			using (System.Windows.Forms.ColorDialog dialog = new System.Windows.Forms.ColorDialog ())
+			{
+				dialog.FullOpen = true;
+				dialog.Color = noteStoreData.BackgroundColor;
+				System.Windows.Forms.DialogResult result = dialog.ShowDialog ();
+				if (result == System.Windows.Forms.DialogResult.OK)
+				{
+					noteStoreData.BackgroundColor = dialog.Color;
+				}
+			}
+		}
+		private void ToolItemSearchable_Click (object sender, RoutedEventArgs e)
+		{
+
+		}
+		private void ToolItemMail_Click (object sender, RoutedEventArgs e)
+		{
+			SaveStoreDataImmediately ();
+			if (noteStoreData == null) return;
+			string noteFilePath = noteStoreData.FilePath;
+			string noteFileName = System.IO.Path.GetFileName (noteFilePath); 
+			string tempFolder = System.IO.Path.Combine (System.IO.Path.GetTempPath (), Guid.NewGuid ().ToString ());
+			Directory.CreateDirectory (tempFolder);
+			string tempImagePath = System.IO.Path.Combine (tempFolder, "stickynote.png"); 
+			try
+			{
+				var thumbnail = ContentPanel.GetThumbnail (Math.Max ((int)ContentPanel.ActualWidth, 4), Math.Max ((int)ContentPanel.ActualHeight, 3));
+				if (thumbnail != null)
+				{
+					using (FileStream fs = new FileStream (tempImagePath, FileMode.Create))
+					{
+						PngBitmapEncoder encoder = new PngBitmapEncoder ();
+						encoder.Frames.Add (BitmapFrame.Create (thumbnail));
+						encoder.Save (fs);
+					}
+				}
+				var mapi = new SimpleMapi ();
+				if (File.Exists (tempImagePath))
+				{
+					mapi.Attach (filepath: tempImagePath);
+				}
+				if (File.Exists (noteFilePath))
+				{
+					mapi.Attach (filepath: noteFilePath);
+				}
+				mapi.Send (
+					subject: Tile.Instance.Region.StringResources.SuitableResource ("TILE_STICKYNOTE_BUBBLE_MAIL_THEME"),
+					noteText: "",
+					ShowDialog: true
+				);
+				if (mapi.ErrorValue != 0)
+				{
+					throw new Exception (mapi.Error ());
+				}
+			}
+			catch (Exception ex)
+			{
+				string title = Tile.Instance.Region.StringResources.SuitableResource ("TILE_STICKYNOTE_BUBBLE_MAIL_EXCEPTION", "Mail Error");
+				string contentFormat = Tile.Instance.Region.StringResources.SuitableResource ("TILE_STICKYNOTE_BUBBLE_MAIL_EXCEPTION_CONTENT", "Failed to launch default email client:\n{0}");
+				string content = string.Format (contentFormat, ex.Message);
+				MessageBox.Show (content, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+			}
+			finally
+			{
+				try
+				{
+					if (Directory.Exists (tempFolder))
+					{
+						Directory.Delete (tempFolder, true);
+					}
+				}
+				catch { }
+			}
+		}
+		private void ToolItemOptions_Click (object sender, RoutedEventArgs e)
+		{
+
+		}
+		private void ToolItemHelp_Click (object sender, RoutedEventArgs e)
+		{
+
+		}
+		#endregion
+		#region Text Font...
+		private void ToolItemBold_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.TextContent.Focus ();
+			EditingCommands.ToggleBold.Execute (null, ContentPanel.TextContent);
+		}
+		private void ToolItemItalic_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.TextContent.Focus ();
+			EditingCommands.ToggleItalic.Execute (null, ContentPanel.TextContent);
+		}
+		private void ToolItemUnderline_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.TextContent.Focus ();
+			EditingCommands.ToggleUnderline.Execute (null, ContentPanel.TextContent);
+		}
+		private void ToolItemAlignLeft_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.TextContent.Focus ();
+			EditingCommands.AlignLeft.Execute (null, ContentPanel.TextContent);
+		}
+		private void ToolItemAlignCenter_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.TextContent.Focus ();
+			EditingCommands.AlignCenter.Execute (null, ContentPanel.TextContent);
+		}
+
+		private void ToolItemAlignRight_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.TextContent.Focus ();
+			EditingCommands.AlignRight.Execute (null, ContentPanel.TextContent);
+		}
+		private void ToolItemFontColor_Click (object sender, RoutedEventArgs e)
+		{
+			using (System.Windows.Forms.ColorDialog dialog = new System.Windows.Forms.ColorDialog ())
+			{
+				dialog.FullOpen = true;
+				if (dialog.ShowDialog () == System.Windows.Forms.DialogResult.OK)
+				{
+					ContentPanel.TextContent.Focus ();
+					Color wpfColor = Color.FromArgb (dialog.Color.A, dialog.Color.R, dialog.Color.G, dialog.Color.B);
+					SolidColorBrush brush = new SolidColorBrush (wpfColor);
+					ContentPanel.TextContent.Selection.ApplyPropertyValue (TextElement.ForegroundProperty, brush);
+				}
+			}
+		}
+		#endregion
+		#region Ink
+		private void ToolItemInkPen_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.ContentMode = NoteContentMode.Ink;
+			ContentPanel.InkContent.EditingMode = InkCanvasEditingMode.Ink;
+			ToolItemInkPen.IsChecked = true;
+			ToolItemInkEraser.IsChecked = false;
+			ToolItemInkSelect.IsChecked = false;
+		}
+		private void ToolItemInkEraser_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.ContentMode = NoteContentMode.Ink;
+			ContentPanel.InkContent.EditingMode = InkCanvasEditingMode.EraseByStroke;
+			ToolItemInkPen.IsChecked = false;
+			ToolItemInkEraser.IsChecked = true;
+			ToolItemInkSelect.IsChecked = false;
+		}
+		private void ToolItemInkSelect_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.ContentMode = NoteContentMode.Ink;
+			ContentPanel.InkContent.EditingMode = InkCanvasEditingMode.Select;
+			ToolItemInkPen.IsChecked = false;
+			ToolItemInkEraser.IsChecked = false;
+			ToolItemInkSelect.IsChecked = true;
+		}
+		private void ToolItemInkSizeThin_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.InkContent.DefaultDrawingAttributes.Width = 2;
+			ContentPanel.InkContent.DefaultDrawingAttributes.Height = 2;
+			ToolItemInkSizeThin.IsChecked = true;
+			ToolItemInkSizeMedium.IsChecked = false;
+			ToolItemInkSizeThick.IsChecked = false;
+		}
+		private void ToolItemInkSizeMedium_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.InkContent.DefaultDrawingAttributes.Width = 4;
+			ContentPanel.InkContent.DefaultDrawingAttributes.Height = 4;
+			ToolItemInkSizeThin.IsChecked = false;
+			ToolItemInkSizeMedium.IsChecked = true;
+			ToolItemInkSizeThick.IsChecked = false;
+		}
+		private void ToolItemInkSizeThick_Click (object sender, RoutedEventArgs e)
+		{
+			ContentPanel.InkContent.DefaultDrawingAttributes.Width = 8;
+			ContentPanel.InkContent.DefaultDrawingAttributes.Height = 8;
+			ToolItemInkSizeThin.IsChecked = false;
+			ToolItemInkSizeMedium.IsChecked = false;
+			ToolItemInkSizeThick.IsChecked = true;
+		}
+		private void ToolItemInkColor_Click (object sender, RoutedEventArgs e)
+		{
+			using (System.Windows.Forms.ColorDialog dialog = new System.Windows.Forms.ColorDialog ())
+			{
+				dialog.FullOpen = true;
+				System.Drawing.Color currentColor = System.Drawing.Color.Black;
+				System.Windows.Media.Color wpfCurrent = ContentPanel.InkContent.DefaultDrawingAttributes.Color;
+				currentColor = System.Drawing.Color.FromArgb (wpfCurrent.A, wpfCurrent.R, wpfCurrent.G, wpfCurrent.B);
+				dialog.Color = currentColor;
+				if (dialog.ShowDialog () == System.Windows.Forms.DialogResult.OK)
+				{
+					System.Windows.Media.Color wpfColor = System.Windows.Media.Color.FromArgb (dialog.Color.A, dialog.Color.R, dialog.Color.G, dialog.Color.B);
+					ContentPanel.InkContent.DefaultDrawingAttributes.Color = wpfColor;
+					if (ContentPanel.InkContent.GetSelectedStrokes ().Count > 0)
+					{
+						foreach (var stroke in ContentPanel.InkContent.GetSelectedStrokes ())
+						{
+							stroke.DrawingAttributes.Color = wpfColor;
+						}
+					}
+					ContentPanel.ContentMode = NoteContentMode.Ink;
+					ContentPanel.InkContent.EditingMode = InkCanvasEditingMode.Ink;
+					ToolItemInkPen.IsChecked = true;
+					ToolItemInkEraser.IsChecked = false;
+					ToolItemInkSelect.IsChecked = false;
+				}
+			}
+		}
+		#endregion
+		private bool issizing = false;
+		private void ThumbSizeChanger_DragStarted (object sender, System.Windows.Controls.Primitives.DragStartedEventArgs e)
+		{
+			issizing = true;
+		}
+		private void ThumbSizeChanger_DragCompleted (object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+		{
+			issizing = false;
 		}
 	}
 }

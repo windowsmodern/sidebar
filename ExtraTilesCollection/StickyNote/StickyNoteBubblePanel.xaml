@@ -1,0 +1,93 @@
+﻿<UserControl x:Class="WindowsModern.StickyNote.StickyNoteBubblePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:WindowsModern.StickyNote"
+			 xmlns:ptswc="clr-namespace:System.Windows.Controls;assembly=PresentationFramework.Theme"
+             mc:Ignorable="d" 
+		Background="Transparent" 
+		Loaded="Window_Loaded" 
+		SizeChanged="Window_SizeChanged" 
+             d:DesignHeight="300" d:DesignWidth="300">
+	<UserControl.Resources>
+		<x:Static x:Key="StringResources" Member="local:StringResourceConverter.Instance" />
+	</UserControl.Resources>
+	<Grid>
+		<HackImage Name="NoteBackground" Style="{DynamicResource TileStickyNoteBubbleBackground}"></HackImage>
+		<DockPanel>
+			<Grid Name="NoteHeader" DockPanel.Dock="Top" Style="{DynamicResource TileStickyNoteBubbleHeader}">
+				<TextBlock Name="NoteTitle" Style="{DynamicResource TileStickyNoteBubbleHeaderTitle}"></TextBlock>
+				<Thumb Name="NoteHeaderThumb" Style="{DynamicResource TileStickyNoteHeaderThumb}" DragDelta="NoteHeaderThumb_DragDelta"></Thumb>
+				<Button Name="AttachButton" Style="{DynamicResource TileStickyNoteBubbleHeaderAttachButton}" MouseDoubleClick="AttachButton_MouseDoubleClick"></Button>
+				<Menu Name="NoteHeadMenu" Style="{DynamicResource TileStickyNoteBubbleMenu}">
+					<MenuItem Name="ToolItem" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS', Converter={StaticResource StringResources}}">
+						<MenuItem Name="ToolItemCopy" Click="ToolItemCopy_Click" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_COPY', Converter={StaticResource StringResources}}"/>
+						<MenuItem Name="ToolItemPaste" Click="ToolItemPaste_Click" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_PASTE', Converter={StaticResource StringResources}}"/>
+						<MenuItem Name="ToolItemTopmost" Click="ToolItemTopmost_Click" IsCheckable="True" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_TOPMOST', Converter={StaticResource StringResources}}"/>
+						<MenuItem Name="ToolItemColor" Click="ToolItemColor_Click" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_COLOR', Converter={StaticResource StringResources}}"/>
+						<MenuItem Name="ToolItemSearchable" Visibility="Collapsed" Click="ToolItemSearchable_Click" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_SEARCHABLE', Converter={StaticResource StringResources}}"/>
+						<MenuItem Name="ToolItemMail" Click="ToolItemMail_Click" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_MAIL', Converter={StaticResource StringResources}}"/>
+						<Separator/>
+						<MenuItem Name="ToolItemFont" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_FONT', Converter={StaticResource StringResources}}">
+							<MenuItem Name="ToolItemBold" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_BOLD', Converter={StaticResource StringResources}}" Click="ToolItemBold_Click"/>
+							<MenuItem Name="ToolItemItalic" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_ITALIC', Converter={StaticResource StringResources}}" Click="ToolItemItalic_Click"/>
+							<MenuItem Name="ToolItemUnderline" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_UNDERLINE', Converter={StaticResource StringResources}}" Click="ToolItemUnderline_Click"/>
+							<Separator/>
+							<MenuItem Name="ToolItemAlignLeft" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_ALIGN_LEFT', Converter={StaticResource StringResources}}" Click="ToolItemAlignLeft_Click"/>
+							<MenuItem Name="ToolItemAlignCenter" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_ALIGN_CENTER', Converter={StaticResource StringResources}}" Click="ToolItemAlignCenter_Click"/>
+							<MenuItem Name="ToolItemAlignRight" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_ALIGN_RIGHT', Converter={StaticResource StringResources}}" Click="ToolItemAlignRight_Click"/>
+							<Separator/>
+							<MenuItem Name="ToolItemFontColor" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_FONT_COLOR', Converter={StaticResource StringResources}}" Click="ToolItemFontColor_Click"/>
+						</MenuItem>
+						<MenuItem Name="ToolItemInk" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_INK', Converter={StaticResource StringResources}}">
+							<MenuItem Name="ToolItemInkPen" IsCheckable="True" IsChecked="True" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_INK_PEN', Converter={StaticResource StringResources}}" Click="ToolItemInkPen_Click"/>
+							<MenuItem Name="ToolItemInkEraser" IsCheckable="True" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_INK_ERASER', Converter={StaticResource StringResources}}" Click="ToolItemInkEraser_Click"/>
+							<MenuItem Name="ToolItemInkSelect" IsCheckable="True" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_INK_SELECT', Converter={StaticResource StringResources}}" Click="ToolItemInkSelect_Click"/>
+							<Separator/>
+							<MenuItem Name="ToolItemInkColor" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_INK_COLOR', Converter={StaticResource StringResources}}" Click="ToolItemInkColor_Click"/>
+							<Separator/>
+							<MenuItem Name="ToolItemInkSizeThin" IsCheckable="True" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_INK_SIZE_THIN', Converter={StaticResource StringResources}}" Click="ToolItemInkSizeThin_Click"/>
+							<MenuItem Name="ToolItemInkSizeMedium" IsCheckable="True" IsChecked="True" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_INK_SIZE_MEDIUM', Converter={StaticResource StringResources}}" Click="ToolItemInkSizeMedium_Click"/>
+							<MenuItem Name="ToolItemInkSizeThick" IsCheckable="True" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_INK_SIZE_THICK', Converter={StaticResource StringResources}}" Click="ToolItemInkSizeThick_Click"/>
+						</MenuItem>
+						<MenuItem Name="ToolItemOptions" Visibility="Collapsed" Click="ToolItemOptions_Click" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_OPTIONS', Converter={StaticResource StringResources}}"></MenuItem>
+						<Separator/>
+						<MenuItem Name="ToolItemHelp" IsEnabled="False" Click="ToolItemHelp_Click" Header="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLS_HELP', Converter={StaticResource StringResources}}"/>
+					</MenuItem>
+					<MenuItem Name="DividerItem">
+						<MenuItem.Template>
+							<ControlTemplate TargetType="MenuItem" >
+								<Image x:Name="DividerImage" Style="{DynamicResource TileStickyNoteBubbleMenuItemDivider}" Source="{TemplateBinding Header}"></Image>
+							</ControlTemplate>
+						</MenuItem.Template>
+					</MenuItem>
+					<MenuItem Name="DeleteItem" Click="DeleteItem_Click" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemDelete}"></MenuItem>
+					<MenuItem Name="RecordItem" Click="RecordItem_Click" IsCheckable="True" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemRecord}" Checked="RecordItem_CheckedChanged" Unchecked="RecordItem_CheckedChanged"></MenuItem>
+					<MenuItem Name="KbdPenItem" Click="KbdPenItem_Click" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemKeyboard}"></MenuItem>
+				</Menu>
+				<Button Name="CloseButton" Style="{DynamicResource TileStickyNoteBubbleCloseButton}" Click="CloseButton_Click"></Button>
+			</Grid>
+			<Grid Name="NoteControlPart" DockPanel.Dock="Top">
+				<Grid Name="NoteRecordPart" Visibility="Collapsed" Style="{DynamicResource TileStickyNoteBubbleRecordContainer}">
+					<DockPanel>
+						<Grid Style="{DynamicResource TileStickyNoteBubbleRecordControlsPart}">
+							<Image Name="RecordButtonTray" Style="{DynamicResource TileStickyNoteBubbleRecordTray}"></Image>
+							<Button Name="PlayButton" Click="PlayButton_Click" Style="{DynamicResource TileStickyNoteBubblePlayButton}"></Button>
+							<Button Name="RecordButton" Click="RecordButton_Click" Style="{DynamicResource TileStickyNoteBubbleRecordButton}"></Button>
+						</Grid>
+						<TextBlock Name="RecordAudioInfo" Style="{DynamicResource TileStickyNoteBubbleRecordAudioInfo}">00:00</TextBlock>
+						<Slider Name="RecordAudioSlider" Style="{DynamicResource TileStickyNoteBubbleRecordAudioSlider}" PreviewMouseLeftButtonDown="RecordAudioSlider_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="RecordAudioSlider_PreviewMouseLeftButtonUp"></Slider>
+					</DockPanel>
+				</Grid>
+			</Grid>
+			<Grid Name="NoteSizer" DockPanel.Dock="Bottom">
+				<TextBlock Name="SizingSize" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center" FontFamily="{DynamicResource GlobalFontFamily}" Margin="4,0,20,0" TextTrimming="CharacterEllipsis"></TextBlock>
+				<Thumb Name="ThumbSizeChanger" Style="{DynamicResource TileStickyNoteBubbleResizeCornerThumb}" DragDelta="ThumbSizeChanger_DragDelta" DragStarted="ThumbSizeChanger_DragStarted" DragCompleted="ThumbSizeChanger_DragCompleted"></Thumb>
+			</Grid>
+			<Grid Name="NoteContent">
+				<local:NoteContentPanel x:Name="ContentPanel" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" ContentChanged="ContentPanel_ContentChanged"></local:NoteContentPanel>
+			</Grid>
+		</DockPanel>
+    </Grid>
+</UserControl>
