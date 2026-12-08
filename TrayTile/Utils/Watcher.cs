@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -348,7 +348,8 @@ namespace WindowsModern.TrayTile.Utils
 			string className = GetWindowClassName (hwnd);
 			string tooltip = GetWindowText (hwnd);
 			ImageSource icon = GetWindowIcon (hwnd);
-			//if (icon == null) return;
+			// 2-5 特殊按钮：图标为 null 或空白时不显示
+			if (icon == null || IsBlankIcon (icon)) return;
 
 			// Generate unique key with high bit set to avoid collision with tray icons
 			long key = (long)((ulong)hwnd | (ulong)0x8000000000000000);
@@ -472,6 +473,35 @@ namespace WindowsModern.TrayTile.Utils
 			}
 			// 4. 进程图标后备（排除 explorer.exe）
 			return GetProcessIconSafely (hwnd);
+		}
+
+		/// <summary>全透明/空白的图标视为“没有图标”（用于 2-5 特殊按钮）。</summary>
+		private static bool IsBlankIcon (ImageSource icon)
+		{
+			var bitmap = icon as BitmapSource;
+			if (bitmap == null) return false;
+			if (bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0) return true;
+
+			try
+			{
+				BitmapSource source = bitmap;
+				if (bitmap.Format != PixelFormats.Bgra32)
+					source = new FormatConvertedBitmap (bitmap, PixelFormats.Bgra32, null, 0);
+
+				int stride = source.PixelWidth * 4;
+				var pixels = new byte [stride * source.PixelHeight];
+				source.CopyPixels (pixels, stride, 0);
+
+				for (int i = 3; i < pixels.Length; i += 4)
+				{
+					if (pixels [i] != 0) return false;
+				}
+				return true;
+			}
+			catch
+			{
+				return false;
+			}
 		}
 
 		// 获取标准图标
@@ -945,8 +975,7 @@ namespace WindowsModern.TrayTile.Utils
 							iconSource = GetProcessIcon (hwnd);
 						}
 					}
-					if (iconSource == null) continue;
-
+					// 0/1 通知区域：图标可能暂时为 null（托盘图标闪烁），仍然加入列表
 					long key = ((long)(uint)hwnd.ToInt32 () << 32) | uid;
 					var impl = new TrayIconImpl (key, hwnd, uid, callbackMsg, iconSource,
 												tooltip, className, null, type);

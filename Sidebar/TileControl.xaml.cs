@@ -359,6 +359,7 @@ namespace Sidebar
 		private void ToggleAutoSize ()
 		{
 			if (Instance == null || AppStorage == null) return;
+			if (IsOverflowAutoMode) return;
 			bool newAutoSize = !Instance.Config.AutoSize;
 			Instance.Config.AutoSize = newAutoSize;
 			if (newAutoSize)

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace WindowsModern.StickyNote
 {
@@ -72,11 +73,26 @@ namespace WindowsModern.StickyNote
 		private void PlaceOnDesktopButton_Click (object sender, RoutedEventArgs e)
 		{
 			var list = Tile.DataManager.Files.Values.ToList ();
-			var currnote = list.ElementAt (curr);
-			if (!(currnote?.IsShow ?? false))
+			try
 			{
+				var currnote = list.ElementAt (curr);
+				if (!(currnote?.IsShow ?? false))
+				{
+					var bubble = new StickyNoteBubble ();
+					bubble.NoteStoreData = currnote;
+					Tile.Bubbles.Add (bubble);
+					bubble.Show ();
+				}
+			}
+			catch
+			{
+				var colorObj = TryFindResource ("TileStickyNoteFillDefault");
+				if (colorObj == null) colorObj = Color.FromRgb (0xFB, 0xF7, 0xCB);
+				NoteBubble.NoteStoreData = new StickyNoteStoreData () {
+					BackgroundColor = ((Color)colorObj).ToDrawingColor () ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB)
+				};
 				var bubble = new StickyNoteBubble ();
-				bubble.NoteStoreData = currnote;
+				bubble.NoteStoreData = NoteBubble.NoteStoreData;
 				Tile.Bubbles.Add (bubble);
 				bubble.Show ();
 			}

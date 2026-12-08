@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Collections.ObjectModel;
@@ -21,7 +21,7 @@ namespace WindowsModern.FeedTile
 		public static TileOptions Options { get; private set; }
 		public static TileBase TileInstance { get; private set; }
 		public static ObservableCollection<FeedData> Feeds { get; } = new ObservableCollection<FeedData> ();
-		public static ObservableCollection<FeedItemData> AllItems { get; } = new ObservableCollection<FeedItemData> ();
+		public static ResponsiveFeedList AllItems { get; } = new ResponsiveFeedList ();
 
 		private TilePanel tilePanel = null;
 		private Timer _refreshTimer;
@@ -103,6 +103,7 @@ namespace WindowsModern.FeedTile
 			UserRegion?.StringResources?.CleanRedundantValues ();
 			Utilities.ReleaseLargeResourcesAsync ();
 			Options = new TileOptions (Config);
+			AllItems.Configure (Options.ShowCountLevel + 1);
 			router = new TileEventRouter (this);
 			var panel = TileUI as Panel;
 			tilePanel = new TilePanel ();
@@ -156,6 +157,10 @@ namespace WindowsModern.FeedTile
 				case nameof (Options.FeedList):
 					// 选项变化时触发刷新
 					RequestRefresh ();
+					break;
+				case nameof (Options.ShowCountLimit):
+					AllItems.Configure (Options.ShowCountLevel + 1);
+					RequestRefresh (debounceDelayMs: 0);
 					break;
 			}
 		}
@@ -439,8 +444,8 @@ namespace WindowsModern.FeedTile
 						{
 							System.Windows.Application.Current.Dispatcher.Invoke (new Action (() => {
 								AllItems.Clear ();
-								foreach (var item in cachedItems.Take (MAX_CACHE_ITEMS))
-									AllItems.Add (item);
+								AllItems.Configure (Options.ShowCountLevel + 1);
+								AllItems.AddRange (cachedItems.Take (MAX_CACHE_ITEMS));
 							}));
 						}
 					}
@@ -623,12 +628,10 @@ namespace WindowsModern.FeedTile
 					filteredFeeds = allFeedsDict.Values;
 				}
 
-				// 排序并取前 ShowCountLimit 条
-				var finalItems = filteredFeeds
-					.SelectMany (f => f.Items)
-					.OrderByDescending (item => item.PublishDate)
-					.Take (100)
-					.ToList ();
+				// 新条目并入响应式列表（排序 + 唯一键 + 容量淘汰），不清空重填
+				AllItems.Configure (Options.ShowCountLevel + 1);
+				AllItems.AddRange (filteredFeeds.SelectMany (f => f.Items));
+				TrimFeedItems (allFeedsDict, AllItems.ToList (), MaxItemsPerFeedKeep);
 
 				var feedsList = allFeedsDict.Values.ToList ();
 
@@ -636,12 +639,11 @@ namespace WindowsModern.FeedTile
 				{
 					System.Windows.Application.Current.Dispatcher.Invoke (new Action (() => {
 						UpdateCollectionWithDiff (Feeds, feedsList, (old, newE) => old.Path == newE.Path);
-						UpdateCollectionWithDiff (AllItems, finalItems, (old, newE) => old.LocalId == newE.LocalId && old.Parent != null && newE.Parent != null && old.Parent.Path == newE.Parent.Path, true);
 					}));
 				}
 
 				// 保存缓存（仅当 UserRegion 存在）
-				SaveCache (finalItems);
+				SaveCache (AllItems.Take (MAX_CACHE_ITEMS).ToList ());
 			}
 			finally
 			{
@@ -739,7 +741,8 @@ namespace WindowsModern.FeedTile
 			try
 			{
 				itemsEnum = (IFeedsEnum)feed.Items;
-				for (int j = 0; j < itemsEnum.Count; j++)
+				int itemCount = Math.Min (itemsEnum.Count, MaxItemsReadPerFeed);
+				for (int j = 0; j < itemCount; j++)
 				{
 					IFeedItem item = null;
 					try
@@ -779,6 +782,43 @@ namespace WindowsModern.FeedTile
 			}
 
 			return feedData;
+		}
+
+		private const int MaxItemsPerFeedKeep = 10;
+		// 初次加载时每个源最多读取这么多条（RSS 平台里可能存着成百上千条历史）
+		private const int MaxItemsReadPerFeed = 24;
+
+		/// <summary>
+		/// 每个源只保留最近 N 条（以及当前可见的条目），避免几十个源把成百上千条 HTML 常驻内存。
+		/// </summary>
+		private static void TrimFeedItems (Dictionary<string, FeedData> feeds, List<FeedItemData> visibleItems, int keep)
+		{
+			if (feeds == null) return;
+
+			var visible = new HashSet<string> (StringComparer.OrdinalIgnoreCase);
+			if (visibleItems != null)
+			{
+				foreach (var item in visibleItems)
+				{
+					if (item != null && !string.IsNullOrEmpty (item.LocalId))
+						visible.Add (item.LocalId);
+				}
+			}
+
+			foreach (var feed in feeds.Values)
+			{
+				if (feed == null || feed.Items.Count <= keep) continue;
+
+				var kept = feed.Items
+					.OrderByDescending (i => i.PublishDate)
+					.Where ((i, index) => index < keep || visible.Contains (i.LocalId))
+					.ToList ();
+
+				if (kept.Count == feed.Items.Count) continue;
+
+				feed.Items.Clear ();
+				feed.Items.AddRange (kept);
+			}
 		}
 
 		private void UpdateCollectionWithDiff<T> (ObservableCollection<T> target, IList<T> newList, Func<T, T, bool> areEqual, bool maintainOrder = true)
@@ -994,11 +1034,9 @@ namespace WindowsModern.FeedTile
 					filteredFeeds = allFeedsDict.Values;
 				}
 
-				var finalItems = filteredFeeds
-					.SelectMany (f => f.Items)
-					.OrderByDescending (item => item.PublishDate)
-					.Take (100)
-					.ToList ();
+				AllItems.Configure (Options.ShowCountLevel + 1);
+				AllItems.AddRange (filteredFeeds.SelectMany (f => f.Items));
+				TrimFeedItems (allFeedsDict, AllItems.ToList (), MaxItemsPerFeedKeep);
 
 				var feedsList = allFeedsDict.Values.ToList ();
 
@@ -1007,13 +1045,10 @@ namespace WindowsModern.FeedTile
 					System.Windows.Application.Current.Dispatcher.Invoke (new Action (() =>
 					{
 						UpdateCollectionWithDiff (Feeds, feedsList, (old, ne) => old.Path == ne.Path);
-						UpdateCollectionWithDiff (AllItems, finalItems,
-							(old, ne) => old.LocalId == ne.LocalId && old.Parent != null && ne.Parent != null && old.Parent.Path == ne.Parent.Path,
-							true);
 					}));
 				}
 
-				SaveCache (finalItems);
+				SaveCache (AllItems.Take (MAX_CACHE_ITEMS).ToList ());
 			}
 			finally
 			{

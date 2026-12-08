@@ -1353,22 +1353,22 @@ namespace Sidebar
 				TaskbarTiles.ItemsSource = null;
 			}
 		}
+		private bool needrestore = false;
 		private void RestoreSidebar ()
 		{
 			var cc = App.CurrentUserConfig;
 			cc.IsMinimum = false;
 			ClearValue (SizeToContentProperty);
+			SizeToContent = SizeToContent.Manual;
 			SidebarView.Visibility = Visibility.Visible;
 			TaskbarView.Visibility = Visibility.Collapsed;
 			Visibility = Visibility.Visible;
 			Width = cc.Width;
 			TaskbarTiles.ItemsSource = null;
 			UpdateLayout ();
-			TimeoutExtensions.SetTimeout (this, () => {
-				if (cc.OccupyWorkingArea) appBar.Register ();
-				RefreshWndPos ();
-				ReshowSidebarView ();
-			});
+			needrestore = true;
+			RefreshWndPos ();
+			ReshowSidebarView ();
 		}
 		private void RefreshTaskbarTileItems ()
 		{
@@ -2394,6 +2394,12 @@ namespace Sidebar
 		private void Window_SizeChanged (object sender, System.Windows.SizeChangedEventArgs e)
 		{
 			var cc = App.CurrentUserConfig;
+			if (needrestore && !cc.IsMinimum)
+			{
+				needrestore = false;
+				if (cc.OccupyWorkingArea) appBar.Register ();
+				RefreshWndPos ();
+			}
 			if (cc.IsMinimum & cc.OverlapTaskbar) RefreshWndPos ();
 		}
 		private void SidebarView_Loaded (object sender, RoutedEventArgs e)

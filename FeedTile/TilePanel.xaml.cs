@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -25,6 +25,9 @@ namespace WindowsModern.FeedTile
 		private bool _isFirstDataReceived = false;
 		private DispatcherTimer _loadingTimeoutTimer;
 		private bool _isTransitioning = false;
+		private Panel _visiblePage;
+		private bool _pendingRefresh;
+		private DispatcherTimer _resizeDebounceTimer;
 
 		public TilePanel ()
 		{
@@ -36,6 +39,9 @@ namespace WindowsModern.FeedTile
 			ImageBehavior.SetAnimatedSource (LoadingImage, image);
 			LoadingText.Text = Tile.TileFolder.StringResources.SuitableResource ("TILE_LOADING", "Loading...");
 			NoItemsText.Text = Tile.TileFolder.StringResources.SuitableResource ("TILE_NOITEMS", "There's no items.");
+
+			MouseEnter += (s, e) => StopTimer ();
+			MouseLeave += (s, e) => StartTimer ();
 		}
 
 		private void UserControl_Loaded (object sender, RoutedEventArgs e)
@@ -54,6 +60,7 @@ namespace WindowsModern.FeedTile
 
 			Panel.SetZIndex (FeedItemsContainerFront, 1);
 			Panel.SetZIndex (FeedItemsContainerBehind, 0);
+			_visiblePage = FeedItemsContainerFront;
 
 			Tile.AllItems.CollectionChanged += AllItems_CollectionChanged;
 			Tile.Options.TileConfig.PropertyChanged += TileConfig_PropertyChanged;
@@ -126,14 +133,16 @@ namespace WindowsModern.FeedTile
 
 			if (showContent)
 			{
+				// 只有第一次从 Loading/NoItems 切到内容时才淡入；
+				// 内容已经可见时重复调用会把 Opacity 从 0 再拉一遍，造成持续闪烁
 				if (FeedItemsContainerFront.Visibility != Visibility.Visible)
 				{
 					FeedItemsContainerFront.Visibility = Visibility.Visible;
 					FeedItemsContainerBehind.Visibility = Visibility.Visible;
 					FeedItemsContainerFront.Opacity = 0;
 					FeedItemsContainerBehind.Opacity = 0;
+					AnimateToContent (currentStatePanel);
 				}
-				AnimateToContent (currentStatePanel);
 			}
 			else
 			{
@@ -328,12 +337,14 @@ namespace WindowsModern.FeedTile
 
 		private Panel GetVisibleContainer ()
 		{
-			return FeedItemsContainerFront.Opacity >= 1 ? FeedItemsContainerFront : FeedItemsContainerBehind;
+			return _visiblePage ?? FeedItemsContainerFront;
 		}
 
 		private Panel GetHiddenContainer ()
 		{
-			return FeedItemsContainerFront.Opacity < 1 ? FeedItemsContainerFront : FeedItemsContainerBehind;
+			return ReferenceEquals (GetVisibleContainer (), FeedItemsContainerFront)
+				? FeedItemsContainerBehind
+				: FeedItemsContainerFront;
 		}
 
 		private void StartTimer ()
@@ -357,7 +368,7 @@ namespace WindowsModern.FeedTile
 		{
 			if (_isAnimating) return;
 			GoToNextPage ();
-			if ((count++) % 10 == 10)
+			if (++count >= 10)
 			{
 				count = 0;
 				Utilities.ReleaseLargeResourcesAsync ();
@@ -367,12 +378,13 @@ namespace WindowsModern.FeedTile
 		private void GoToNextPage ()
 		{
 			if (Tile.AllItems == null) return;
-			int total = Tile.AllItems.Count;
+			int total = Math.Min (Tile.AllItems.Count, Tile.AllItems.DisplayCount);
 			if (total <= _itemsPerPage) return;
 
 			if (_dataChanged)
 				_dataChanged = false;
 
+			ClampStartIndex ();
 			_currentStartIndex = (_currentStartIndex + _itemsPerPage) % total;
 			PrepareNextPageAndAnimate ();
 		}
@@ -380,7 +392,7 @@ namespace WindowsModern.FeedTile
 		private void GoToPrevPage ()
 		{
 			if (Tile.AllItems == null) return;
-			int total = Tile.AllItems.Count;
+			int total = Math.Min (Tile.AllItems.Count, Tile.AllItems.DisplayCount);
 			if (total <= _itemsPerPage) return;
 
 			if (_dataChanged)
@@ -392,6 +404,10 @@ namespace WindowsModern.FeedTile
 
 		private void PrepareNextPageAndAnimate ()
 		{
+			if (!(Tile.Options.TileConfig.AutoSize && Tile.Options.AutoSizeTile))
+				_itemsPerPage = ComputeVisibleItemCount ();
+			ClampStartIndex ();
+
 			var items = BuildDisplayItems (_currentStartIndex);
 			var hidden = GetHiddenContainer ();
 			PopulateContainer (hidden, items);
@@ -402,33 +418,47 @@ namespace WindowsModern.FeedTile
 		{
 			if (_isAnimating) return;
 			_isAnimating = true;
-			_fadeOutDone = false;
-			_fadeInDone = false;
 
-			var oldVisible = GetVisibleContainer ();
-			var newVisible = GetHiddenContainer ();
+			var oldPage = GetVisibleContainer ();
+			var newPage = GetHiddenContainer ();
 
-			oldVisible.Visibility = Visibility.Visible;
-			newVisible.Visibility = Visibility.Visible;
+			oldPage.Visibility = Visibility.Visible;
+			newPage.Visibility = Visibility.Visible;
+			oldPage.Opacity = 1;
+			newPage.Opacity = 0;
+			Panel.SetZIndex (newPage, 1);
+			Panel.SetZIndex (oldPage, 0);
 
-			Panel.SetZIndex (newVisible, 1);
-			Panel.SetZIndex (oldVisible, 0);
+			var fadeOut = new DoubleAnimation (1, 0, new Duration (TimeSpan.FromMilliseconds (500)));
+			var fadeIn = new DoubleAnimation (0, 1, new Duration (TimeSpan.FromMilliseconds (500)));
 
-			newVisible.Opacity = 0;
-			oldVisible.Opacity = 1;
-			EventHandler fadeOutComp = null;
-			var fadeOut = new DoubleAnimation (1, 0, new Duration (TimeSpan.FromSeconds (0.3)));
-			fadeOut.Completed += OnFadeOutCompleted;
-			fadeOutComp = (s, e) => {
-				//oldVisible.Visibility = Visibility.Collapsed;
-				fadeOut.Completed -= fadeOutComp;
+			fadeOut.Completed += (s, e) =>
+			{
+				oldPage.BeginAnimation (UIElement.OpacityProperty, null);
+				oldPage.Opacity = 0;
+				oldPage.Visibility = Visibility.Collapsed;
+				oldPage.Children.Clear ();
 			};
-			fadeOut.Completed += fadeOutComp;
-			var fadeIn = new DoubleAnimation (0, 1, new Duration (TimeSpan.FromSeconds (0.3)));
-			fadeIn.Completed += OnFadeInCompleted;
 
-			oldVisible.BeginAnimation (OpacityProperty, fadeOut);
-			newVisible.BeginAnimation (OpacityProperty, fadeIn);
+			fadeIn.Completed += (s, e) =>
+			{
+				newPage.BeginAnimation (UIElement.OpacityProperty, null);
+				newPage.Opacity = 1;
+				newPage.Visibility = Visibility.Visible;
+				_visiblePage = newPage;
+				Panel.SetZIndex (newPage, 1);
+				Panel.SetZIndex (oldPage, 0);
+				_isAnimating = false;
+
+				if (_pendingRefresh)
+				{
+					_pendingRefresh = false;
+					RefreshDisplay (false);
+				}
+			};
+
+			oldPage.BeginAnimation (UIElement.OpacityProperty, fadeOut);
+			newPage.BeginAnimation (UIElement.OpacityProperty, fadeIn);
 		}
 
 		private void OnFadeOutCompleted (object sender, EventArgs e) { _fadeOutDone = true; CheckAnimationsComplete (); }
@@ -469,14 +499,54 @@ namespace WindowsModern.FeedTile
 		{
 			var result = new List<FeedItemData> ();
 			if (Tile.AllItems == null) return result;
-			int total = Math.Min (Tile.AllItems.Count, Tile.Options.ShowCountLimit);
+			int total = Math.Min (Tile.AllItems.Count, Tile.AllItems.DisplayCount);
 			if (total == 0) return result;
-			for (int i = 0; i < _itemsPerPage; i++)
+
+			int count = Math.Min (_itemsPerPage, total);
+			int start = ((startIndex % total) + total) % total;
+			for (int i = 0; i < count; i++)
 			{
-				int idx = (startIndex + i) % total;
+				int idx = (start + i) % total;
 				result.Add (Tile.AllItems [idx]);
 			}
 			return result;
+		}
+
+		/// <summary>按实际条目高度计算视口条数；不足 1px 不算，露出 1px 也算。</summary>
+		private int ComputeVisibleItemCount ()
+		{
+			if (Tile.AllItems == null) return 1;
+			int total = Math.Min (Tile.AllItems.Count, Tile.AllItems.DisplayCount);
+			if (total <= 0) return 1;
+
+			double width = ActualWidth - 14;
+			if (double.IsNaN (width) || width <= 0) width = 300;
+			double viewport = ActualHeight;
+			if (double.IsNaN (viewport) || viewport <= 0)
+				return Math.Min (4, total);
+
+			double used = 0;
+			int count = 0;
+			for (int i = 0; i < total; i++)
+			{
+				var probe = new TileFeedItem ();
+				probe.SetItemValue (Tile.AllItems [i]);
+				probe.Measure (new Size (width, double.PositiveInfinity));
+				double height = probe.DesiredSize.Height;
+				if (height <= 0) height = 30;
+
+				if (used >= viewport) break;
+				used += height;
+				count++;
+			}
+			return Math.Max (1, Math.Min (count, total));
+		}
+
+		private void ClampStartIndex ()
+		{
+			int total = Tile.AllItems == null ? 0 : Math.Min (Tile.AllItems.Count, Tile.AllItems.DisplayCount);
+			if (total <= 0) { _currentStartIndex = 0; return; }
+			if (_currentStartIndex >= total || _currentStartIndex < 0) _currentStartIndex = 0;
 		}
 
 		private void AdjustCurrentIndexAfterDataChange ()
@@ -499,8 +569,9 @@ namespace WindowsModern.FeedTile
 				return;
 			}
 
+			int displayTotal = Math.Min (Tile.AllItems.Count, Tile.AllItems.DisplayCount);
 			int newIndex = -1;
-			for (int i = 0; i < Tile.AllItems.Count; i++)
+			for (int i = 0; i < displayTotal; i++)
 			{
 				if (displayedIds.Contains (Tile.AllItems [i].LocalId))
 				{
@@ -510,7 +581,7 @@ namespace WindowsModern.FeedTile
 			}
 			if (newIndex < 0)
 				newIndex = 0;
-			_currentStartIndex = newIndex;
+			_currentStartIndex = displayTotal > 0 ? newIndex % displayTotal : 0;
 		}
 
 		private void AllItems_CollectionChanged (object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -542,6 +613,14 @@ namespace WindowsModern.FeedTile
 
 		public void RefreshDisplay (bool animate)
 		{
+			// 动画期间不要清空/重填：此时 _visiblePage 仍指向旧页，
+			// 直接刷新会清掉正在淡入的新页（两个 Opacity=0 的清空互相打架）
+			if (_isAnimating)
+			{
+				_pendingRefresh = true;
+				return;
+			}
+
 			UpdateVisibility ();
 			if (Tile.AllItems == null || Tile.AllItems.Count == 0)
 			{
@@ -558,12 +637,16 @@ namespace WindowsModern.FeedTile
 			if (!animate)
 			{
 				var visible = GetVisibleContainer ();
+				var hidden = GetHiddenContainer ();
+				hidden.Children.Clear ();
+				hidden.Opacity = 0;
+				hidden.Visibility = Visibility.Collapsed;
+
+				visible.Visibility = Visibility.Visible;
 				visible.Children.Clear ();
 				PopulateContainer (visible, items);
 				visible.Opacity = 1;
-				var hidden = GetHiddenContainer ();
-				hidden.Opacity = 0;
-				hidden.Visibility = Visibility.Collapsed;
+				_visiblePage = visible;
 			}
 			else
 			{
@@ -626,14 +709,16 @@ namespace WindowsModern.FeedTile
 
 		private void UpdateItemsPerPageByHeight ()
 		{
-			if (Tile.Options.TileConfig.AutoSize)
-				return;
-
 			if (double.IsNaN (this.ActualHeight) || this.ActualHeight <= 0)
 				return;
-			double itemHeight = GetItemEstimatedHeight ();
-			int maxItems = Math.Max (1, (int)(this.ActualHeight / itemHeight));
-			SetItemsPerPage (maxItems);
+
+			int count = ComputeVisibleItemCount ();
+			if (count != _itemsPerPage)
+			{
+				_itemsPerPage = count;
+				ClampStartIndex ();
+				RefreshDisplay (false);
+			}
 		}
 
 		private double GetItemEstimatedHeight ()
@@ -649,11 +734,24 @@ namespace WindowsModern.FeedTile
 
 		private void UserControl_SizeChanged (object sender, System.Windows.SizeChangedEventArgs e)
 		{
-			if (e.NewSize.Height != e.PreviousSize.Height)
+			if (e.NewSize.Height == e.PreviousSize.Height) return;
+			if (Tile.Options.TileConfig.AutoSize && Tile.Options.AutoSizeTile) return;
+			if (_isAnimating) return;
+
+			// 拖动改变高度时会连续触发 SizeChanged，防抖后再重算，避免每像素重建页面
+			if (_resizeDebounceTimer == null)
 			{
-				if (!(Tile.Options.TileConfig.AutoSize && Tile.Options.AutoSizeTile))
+				_resizeDebounceTimer = new DispatcherTimer {
+					Interval = TimeSpan.FromMilliseconds (150)
+				};
+				_resizeDebounceTimer.Tick += (s, args) =>
+				{
+					_resizeDebounceTimer.Stop ();
 					UpdateItemsPerPageByHeight ();
+				};
 			}
+			_resizeDebounceTimer.Stop ();
+			_resizeDebounceTimer.Start ();
 		}
 	}
 }

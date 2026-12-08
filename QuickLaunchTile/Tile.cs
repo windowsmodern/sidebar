@@ -46,13 +46,13 @@ namespace WindowsModern.QuickLaunchTile
 			flyoutPanel = flyoutPanel ?? new FlyoutPanel ();
 			(flyoutPanel.Parent as Panel)?.Children?.Clear ();
 			var panel = e.FlyoutUI as Panel;
-			panel.Children.Add (flyoutPanel);
+			var wnd = Window.GetWindow (panel);
 			panel.Width = double.NaN;
 			panel.Height = double.NaN;
-			var wnd = Window.GetWindow (panel);
 			wnd.SizeToContent = SizeToContent.WidthAndHeight;
-			wnd.MaxWidth = 300;
-			wnd.MaxHeight = 200;
+			panel.Children.Add (flyoutPanel);
+			panel.MaxWidth = 300;
+			panel.MaxHeight = 200;
 			Features.Request (new SidebarRequest (this) {
 				RequestName = "FlyoutUpdatePosition"
 			});

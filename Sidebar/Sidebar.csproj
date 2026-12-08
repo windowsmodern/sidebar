@@ -1079,7 +1079,7 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Styles\Tiles\TrayAndQuickLaunch.xaml">
+    <Page Include="Styles\Tiles\IconItem.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

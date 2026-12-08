@@ -57,6 +57,7 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="UIComponents\WpfExtra.cs" />
     <Compile Include="Utilities\Accent.cs" />
     <Compile Include="Common\Architecture.cs" />
     <Compile Include="UIComponents\ButtonStatus.cs" />

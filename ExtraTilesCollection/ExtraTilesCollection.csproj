@@ -68,6 +68,15 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="CallerMemberName.cs" />
+    <Compile Include="ProgramList\ProgramListWatcher.cs" />
+    <Compile Include="ProgramList\ShellLinkCom.cs" />
+    <Compile Include="ProgramList\Tile.cs" />
+    <Compile Include="ProgramList\FlyoutPanel.xaml.cs">
+      <DependentUpon>FlyoutPanel.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="ProgramList\TilePanel.xaml.cs">
+      <DependentUpon>TilePanel.xaml</DependentUpon>
+    </Compile>
     <Compile Include="StickyNote\AudioRecordPlay.cs" />
     <Compile Include="StickyNote\Config.cs" />
     <Compile Include="StickyNote\FileName.cs" />
@@ -116,6 +125,14 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <Page Include="ProgramList\FlyoutPanel.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="ProgramList\TilePanel.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="StickyNote\FlyoutPanel.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -134,11 +151,17 @@
     </Page>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Icon.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="Locale.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <SubType>Designer</SubType>
     </Content>
     <Content Include="Manifest.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="ProgramList\ProgramList.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="StickyNote\Images\SNTIconID.png">

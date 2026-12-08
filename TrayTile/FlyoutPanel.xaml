@@ -25,12 +25,12 @@
 		</DataTemplate>
 	</UserControl.Resources>
 	<Grid Width="Auto" Height="Auto" MaxHeight="400" MaxWidth="500">
-		<ScrollViewer VerticalScrollBarVisibility="Auto">
+		<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
 			<ItemsControl
                       Name="ItemContainer"
                       ItemsSource="{Binding TrayIcons}"
                       ItemTemplate="{DynamicResource ItemTemplate}"
-                      ItemsPanel="{DynamicResource TileIconItemWithTextWrapPanel}"
+                      ItemsPanel="{DynamicResource TileIconItemWithTextWrapPanelForTrayTile}"
                       PreviewMouseRightButtonDown="ItemContainer_PreviewMouseRightButtonDown"/>
 		</ScrollViewer>
 	</Grid>

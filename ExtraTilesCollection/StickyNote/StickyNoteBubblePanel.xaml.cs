@@ -117,7 +117,7 @@ namespace WindowsModern.StickyNote
 		private void UpdateDisplay ()
 		{
 			//noteStoreData.IsShow = true;
-			if (noteStoreData.NoteDateTime == null)
+			if (noteStoreData?.NoteDateTime == null)
 			{
 				NoteTitle.Text = null;
 				//Title = Tile.Instance.Region.StringResources.SuitableResource ("TILE_STICKYNOTE_BUBBLE_NEWSTICKY");
@@ -134,7 +134,7 @@ namespace WindowsModern.StickyNote
 					RecordItem.IsChecked = true;
 			}
 			//Topmost = noteStoreData.Topmost;
-			ToolItemTopmost.IsChecked = noteStoreData.Topmost;
+			ToolItemTopmost.IsChecked = noteStoreData?.Topmost ?? false;
 		}
 		private void NoteStoreData_PropertyChanged (object sender, System.ComponentModel.PropertyChangedEventArgs e)
 		{

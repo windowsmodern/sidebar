@@ -53,8 +53,8 @@ namespace WindowsModern.TrayTile
 		private void Tile_FlyoutInit (object sender, FlyoutAboutEventArgs e)
 		{
 			e.Window.SizeToContent = System.Windows.SizeToContent.WidthAndHeight;
-			e.Window.MaxWidth = 300;
-			e.Window.MaxHeight = 200;
+			e.ClientArea.MaxWidth = 300;
+			e.ClientArea.MaxHeight = 200;
 			e.ClientArea.Width = double.NaN;
 			e.ClientArea.Height = double.NaN;
 			e.FlyoutWindowFeatures.FixPosition ();

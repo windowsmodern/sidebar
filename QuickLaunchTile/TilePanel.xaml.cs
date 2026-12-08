@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -11,6 +11,7 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
+using Sidebar;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
@@ -46,6 +47,18 @@ namespace WindowsModern.QuickLaunchTile
 		private void ItemContainer_PreviewMouseRightButtonDown (object sender, MouseButtonEventArgs e)
 		{
 
+		}
+
+		private void Button_RightClick (object sender, RightClickEventArgs e)
+		{
+			var btn = sender as Button;
+			var item = btn != null ? btn.Tag as QuickLaunchItemViewModel : null;
+			if (item == null) return;
+
+			Window window = Window.GetWindow (this);
+			IntPtr hwnd = window != null ? new WindowInteropHelper (window).Handle : IntPtr.Zero;
+			item.OnRightClick (hwnd);
+			e.Handled = true;
 		}
 
 		public void Cleanup ()

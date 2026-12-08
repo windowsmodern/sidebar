@@ -182,4 +182,8 @@
 		<lang name="zh-CN">粗</lang>
 		<lang name="en-US">Thick</lang>
 	</resource>
+	<resource id="TILE_PROGRAMLIST_DISPNAME">
+		<lang name="zh-CN">程序列表</lang>
+		<lang name="en-US">Program List</lang>
+	</resource>
 </resources>

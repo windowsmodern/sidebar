@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -10,6 +10,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Interop;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
@@ -40,6 +41,18 @@ namespace WindowsModern.QuickLaunchTile
 		private void ItemContainer_PreviewMouseRightButtonDown (object sender, MouseButtonEventArgs e)
 		{
 			// 预留右键菜单处理
+		}
+
+		private void Button_RightClick (object sender, Sidebar.RightClickEventArgs e)
+		{
+			var btn = sender as Button;
+			var item = btn != null ? btn.Tag as QuickLaunchItemViewModel : null;
+			if (item == null) return;
+
+			Window window = Window.GetWindow (this);
+			IntPtr hwnd = window != null ? new WindowInteropHelper (window).Handle : IntPtr.Zero;
+			item.OnRightClick (hwnd);
+			e.Handled = true;
 		}
 
 		public void Cleanup ()

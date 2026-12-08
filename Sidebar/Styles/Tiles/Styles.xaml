@@ -4,7 +4,7 @@
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="Clock.xaml"></ResourceDictionary>
 		<ResourceDictionary Source="Search.xaml"></ResourceDictionary>
-		<ResourceDictionary Source="TrayAndQuickLaunch.xaml"></ResourceDictionary>
+		<ResourceDictionary Source="IconItem.xaml"></ResourceDictionary>
 		<ResourceDictionary Source="Power.xaml"></ResourceDictionary>
 		<ResourceDictionary Source="Feed.xaml"></ResourceDictionary>
 		<ResourceDictionary Source="Slideshow.xaml"></ResourceDictionary>

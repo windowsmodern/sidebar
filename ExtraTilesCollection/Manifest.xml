@@ -11,11 +11,17 @@
     <OSMinVersion>5.1.2600.0</OSMinVersion>
   </Prerequisites>
   <Applications>
-    <Application Id="StickyNote" Executable="WindowsModern.ExtraTilesCollection.dll" EntryPoint="WindowsModern.StickyNote.Tile" HasFlyout="true" HasProperties="true">
+    <Application Id="StickyNote" Executable="WindowsModern.ExtraTilesCollection.dll" EntryPoint="WindowsModern.StickyNote.Tile" HasFlyout="true" HasProperties="false">
       <VisualElements DisplayName="TILE_STICKYNOTE_DISPNAME" Logo="StickyNote\Images\SNTIconID.png">
         <Tile MinHeight="27" MaxHeight="300" DefaultHeight="50" CanPinBottom="true" Overflow="Hidden" />
         <Flyout FlyoutWidth="360" FlyoutHeight="400" FlyoutCanResize="false" />
       </VisualElements>
     </Application>
+		<Application Id="ProgramList" Executable="WindowsModern.ExtraTilesCollection.dll" EntryPoint="WindowsModern.ProgramList.Tile" HasFlyout="true" HasProperties="false">
+			<VisualElements DisplayName="TILE_PROGRAMLIST_DISPNAME" Logo="ProgramList\ProgramList.png">
+				<Tile MinHeight="27" MaxHeight="300" DefaultHeight="50" CanPinBottom="true" Overflow="Scroll" />
+				<Flyout FlyoutWidth="360" FlyoutHeight="400" FlyoutCanResize="false" />
+			</VisualElements>
+		</Application>
   </Applications>
 </Manifest>
