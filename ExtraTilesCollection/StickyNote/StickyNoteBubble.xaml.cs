@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -535,15 +535,24 @@ namespace WindowsModern.StickyNote
 		}
 		private void DeleteItem_Click (object sender, RoutedEventArgs e)
 		{
+			if (noteStoreData == null) return;
+
+			// 与 Longhorn 的便笺一致：删除只清空数据，窗口继续保留
+			deletingNote = true;
 			try
 			{
-				deletingNote = true;
 				updateContentTimer?.Stop ();
 				updateContentTimer.Tick -= UpdateContentTimer_Tick;
 				ContentPanel.ContentData = null;
+
 				Tile.DataManager.DeleteData (noteStoreData);
+
 				noteStoreData.Content = null;
 				noteStoreData.NoteDateTime = null;
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show ("Delete sticky note error: " + ex.Message);
 			}
 			finally
 			{
@@ -574,6 +583,7 @@ namespace WindowsModern.StickyNote
 		}
 		private void ContentPanel_ContentChanged (object sender, EventArgs e)
 		{
+			if (deletingNote) return;
 			if (noteStoreData?.Content == null)
 			{
 				noteStoreData.Content = ContentPanel.ContentData;

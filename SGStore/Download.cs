@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Net;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -30,68 +31,52 @@ namespace Sidebar
 				tcs.SetCanceled ();
 				return tcs.Task;
 			}
-			var client = new WebClient ();
-			client.Headers.Add ("user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
-			var sw = new Stopwatch ();
-			long lastBytes = 0;
-			bool isFirstProgress = true;
-			client.DownloadProgressChanged += (sender, e) => {
-				if (isFirstProgress)
-				{
-					sw.Start ();
-					lastBytes = e.BytesReceived;
-					isFirstProgress = false;
-					return;
-				}
-				long deltaBytes = e.BytesReceived - lastBytes;
-				double deltaSeconds = sw.ElapsedMilliseconds / 1000.0;
-				if (deltaSeconds > 0)
-				{
-					double speedBytesPerSec = deltaBytes / deltaSeconds;
-					string speedText = FormatSpeed (speedBytesPerSec);
 
-					double progress = (e.TotalBytesToReceive > 0)
-						? (double)e.BytesReceived / e.TotalBytesToReceive
-						: 0;
-
-					ulong curr = (ulong)e.BytesReceived;
-					ulong total = (e.TotalBytesToReceive > 0)
-						? (ulong)e.TotalBytesToReceive
-						: 0;
-
-					progressCallback?.Invoke (progress, speedText, curr, total);
-				}
-				sw.Restart ();
-				lastBytes = e.BytesReceived;
-			};
-			client.DownloadFileCompleted += (sender, e) => {
-				sw.Stop ();
-				client.Dispose ();
-				if (e.Error != null)
-					tcs.SetException (e.Error);
-				else if (e.Cancelled)
-					tcs.SetCanceled ();
-				else
-					tcs.SetResult (null);
-			};
-			using (cancellationToken.Register (() => {
+			Task.Factory.StartNew (() => {
+				var sw = new Stopwatch ();
+				long lastBytes = 0;
+				bool isFirstProgress = true;
 				try
 				{
-					client.CancelAsync ();
+					BouncyCastleHttp.DownloadFile (downloadFileUri, saveFilePath, cancellationToken, (received, total) => {
+						if (isFirstProgress)
+						{
+							sw.Start ();
+							lastBytes = received;
+							isFirstProgress = false;
+							return;
+						}
+						long deltaBytes = received - lastBytes;
+						double deltaSeconds = sw.ElapsedMilliseconds / 1000.0;
+						if (deltaSeconds > 0)
+						{
+							double speedBytesPerSec = deltaBytes / deltaSeconds;
+							string speedText = FormatSpeed (speedBytesPerSec);
+							double progress = total > 0 ? (double)received / total : 0;
+							progressCallback?.Invoke (progress, speedText, (ulong)received, total > 0 ? (ulong)total : 0);
+						}
+						sw.Restart ();
+						lastBytes = received;
+					});
+					tcs.TrySetResult (null);
 				}
-				catch (ObjectDisposedException)
+				catch (OperationCanceledException)
 				{
+					TryDelete (saveFilePath);
+					tcs.TrySetCanceled ();
 				}
 				catch (Exception ex)
 				{
-					tcs.SetException (ex);
+					TryDelete (saveFilePath);
+					tcs.TrySetException (ex);
 				}
-			}))
-			{
-				client.DownloadFileAsync (downloadFileUri, saveFilePath);
-			}
-
+			}, cancellationToken);
 			return tcs.Task;
+		}
+
+		private static void TryDelete (string path)
+		{
+			try { if (File.Exists (path)) File.Delete (path); } catch { }
 		}
 		/// <summary>
 		/// 将字节/秒格式化为易读的速度文本

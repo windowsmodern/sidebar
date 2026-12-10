@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -32,15 +32,21 @@ namespace Sidebar
 			AppData?.FileResources?.CleanRedundantValues ();
 			try
 			{
-				ServicePointManager.SecurityProtocol |= (SecurityProtocolType)192;   // TLS 1.0
-				ServicePointManager.SecurityProtocol |= (SecurityProtocolType)768;   // TLS 1.1
-				ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;  // TLS 1.2
+				// XP 的 SChannel 不支持 TLS 1.2；SGStore 走 BouncyCastle 托管 TLS，
+				// 只有 Vista 及以上才需要继续设置全局协议。
+				if (Environment.OSVersion.Version.Major >= 6)
+				{
+					ServicePointManager.SecurityProtocol |= (SecurityProtocolType)192;   // TLS 1.0
+					ServicePointManager.SecurityProtocol |= (SecurityProtocolType)768;   // TLS 1.1
+					ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;  // TLS 1.2
+				}
 			}
 			catch (Exception ex)
 			{
 				MessageBox.Show (ex.Message, AppRoot.StringResources.SuitableResource ("STORE_ERRORTITLE"), MessageBoxButton.OK, MessageBoxImage.Error);
 			}
 			SetTheme ("aero", "normalcolor");
+			PackageCache.StartMaintenance ();
 			bool createdNew = false;
 			GlobalMutex = new Mutex (true, AppIdentity, out createdNew);
 			if (!createdNew)

@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -11,6 +12,18 @@ namespace WindowsModern.StickyNote
 		private string baseDir;
 		public string BaseDirectory => baseDir;
 		public Dictionary<string, StickyNoteStoreData> Files { get; } = new Dictionary<string, StickyNoteStoreData> (Sidebar.NormalizedStringComparer.Instance);
+
+		/// <summary>Files 集合发生变化时触发（新增/删除）。</summary>
+		public event NotifyCollectionChangedEventHandler CollectionChanged;
+
+		private void OnCollectionChanged (NotifyCollectionChangedAction action, StickyNoteStoreData item)
+		{
+			var handler = CollectionChanged;
+			if (handler != null)
+			{
+				handler (this, new NotifyCollectionChangedEventArgs (action, item));
+			}
+		}
 		public StickyNoteManager (string basedir)
 		{
 			if (!Directory.Exists (basedir)) Directory.CreateDirectory (basedir);
@@ -66,6 +79,7 @@ namespace WindowsModern.StickyNote
 				sndata.FilePath = fn;
 				Files [Path.GetFileName (fn)] = sndata;
 				StickyNoteDataSerializer.SaveToFile (sndata, fn);
+				OnCollectionChanged (NotifyCollectionChangedAction.Add, sndata);
 			}
 			else
 			{
@@ -77,8 +91,11 @@ namespace WindowsModern.StickyNote
 			var fn = GetDataFileName (sndata);
 			if (String.IsNullOrWhiteSpace (fn)) return;
 			var fullpath = Path.Combine (baseDir, fn);
-			if (File.Exists (fullpath)) Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile (fullpath, Microsoft.VisualBasic.FileIO.UIOption.AllDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-			Files.Remove (fn);
+			if (File.Exists (fullpath)) Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile (fullpath, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+			if (Files.Remove (fn))
+			{
+				OnCollectionChanged (NotifyCollectionChangedAction.Remove, sndata);
+			}
 		}
 	}
 }

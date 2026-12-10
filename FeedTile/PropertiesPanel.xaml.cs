@@ -334,12 +334,7 @@ namespace WindowsModern.FeedTile
 
 			string name, folderPath;
 			string finalUrl;
-#if DEBUG
-			string statusMessage = fetch.Message;
-#else
-			string statusMessage = null;
-#endif
-			if (!ShowAddFeedDialog (fetch.Title, url, statusMessage, out name, out finalUrl, out folderPath)) return;
+			if (!ShowAddFeedDialog (fetch.Title, url, out name, out finalUrl, out folderPath)) return;
 
 			IFeedFolder folder = null;
 			IFeed feed = null;
@@ -683,7 +678,7 @@ namespace WindowsModern.FeedTile
 			return true;
 		}
 
-		private bool ShowAddFeedDialog (string initialName, string initialUrl, string statusMessage,
+		private bool ShowAddFeedDialog (string initialName, string initialUrl,
 			out string name, out string url, out string folderPath)
 		{
 			name = url = folderPath = null;
@@ -693,16 +688,10 @@ namespace WindowsModern.FeedTile
 			var urlBox = new TextBox { Text = initialUrl ?? "" };
 			var folderList = CreateFolderList (folders);
 
-#if DEBUG
-			string footer = (statusMessage ?? "") + "\n" + R ("FEEDMGMT_FOLDERS", "Folders: ") + folders.Count;
-#else
-			string footer = statusMessage;
-#endif
-
 			Button ok;
 			Window win = CreateFormWindow (R ("FEEDMGMT_ADDFEED", "Add Feed"),
 				new string [] { R ("FEEDMGMT_NAME", "Name"), R ("FEEDMGMT_URL", "Url"), R ("FEEDMGMT_FOLDER_LABEL", "Folder") },
-				new UIElement [] { nameBox, urlBox, folderList }, out ok, footer);
+				new UIElement [] { nameBox, urlBox, folderList }, out ok);
 			if (win.ShowDialog () != true) return false;
 
 			name = (nameBox.Text ?? "").Trim ();

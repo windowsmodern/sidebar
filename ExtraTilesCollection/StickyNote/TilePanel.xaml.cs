@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -236,10 +236,20 @@ namespace WindowsModern.StickyNote
 			if (image == null) return;
 			try
 			{
-				DataObject data = new DataObject ();
-				data.SetData (DataFormats.Bitmap, data, true);
-				//data.SetData ("PNG", image, true);
-				Clipboard.SetDataObject (data, true);
+				var data = new DataObject ();
+				// 兼容只认 BITMAP 的程序（会丢失透明通道）
+				data.SetImage (image);
+
+				// 同时写入 PNG，保留透明通道
+				var encoder = new PngBitmapEncoder ();
+				encoder.Frames.Add (BitmapFrame.Create (image));
+				using (var stream = new System.IO.MemoryStream ())
+				{
+					encoder.Save (stream);
+					stream.Position = 0;
+					data.SetData ("PNG", stream, false);
+					Clipboard.SetDataObject (data, true);
+				}
 			}
 			catch (Exception ex)
 			{
@@ -259,11 +269,19 @@ namespace WindowsModern.StickyNote
 			var defObj = TryFindResource ("TileStickyNoteFillDefault");
 			Color background = defObj == null ? Color.FromRgb (0xFB, 0xF7, 0xCB) : (Color)defObj;
 			storeData.BackgroundColor = background.ToDrawingColor ().Value;
-			storeData.Position = new Point (Mouse.GetPosition (null).X + 20, Mouse.GetPosition (null).Y + 20);
 			bubble.NoteStoreData = storeData;
 			Tile.Bubbles.Add (bubble);
+			RoutedEventHandler loadedHandler = null;
+			loadedHandler = (s, ee) => {
+				bubble.Loaded -= loadedHandler;
+				storeData.Size = new Size (bubble.Width, bubble.Height);
+				storeData.Position = new Point (bubble.Left, bubble.Top);
+				Tile.DataManager.SaveData (storeData);
+			};
+			bubble.Loaded += loadedHandler;
 			bubble.Show ();
 			StoreData = storeData;
+			
 		}
 		private void NoteContentContainer_SizeChanged (object sender, SizeChangedEventArgs e)
 		{

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Threading;
@@ -433,15 +433,9 @@ namespace WindowsModern.SlideshowTile
 
 			try
 			{
-				var bitmap = new BitmapImage ();
-				bitmap.BeginInit ();
-				bitmap.UriSource = new Uri (file, UriKind.Absolute);
-				bitmap.CacheOption = BitmapCacheOption.None;
-				bitmap.EndInit ();
 				var sidebarWidth = Tile.TileInstance.Features.Config.Width;
-				if (bitmap.Width > sidebarWidth) bitmap.DecodePixelWidth = (int)(sidebarWidth * UITheme.DPIDouble);
-				bitmap.Freeze ();
-				return bitmap;
+				int decodeWidth = Math.Max (1, (int)Math.Round (sidebarWidth * UITheme.DPIDouble));
+				return ImageLoader.Load (file, decodeWidth);
 			}
 			catch (Exception ex)
 			{
@@ -709,6 +703,16 @@ namespace WindowsModern.SlideshowTile
 					Tile.TileOptions.PropertyChanged -= TileOptions_PropertyChanged;
 				if (Tile.ImageFiles != null)
 					Tile.ImageFiles.CollectionChanged -= ImageFiles_CollectionChanged;
+
+				// 清理 Flyout 与动画
+				if (flyoutPanel != null)
+				{
+					(flyoutPanel.Parent as Panel)?.Children?.Clear ();
+					flyoutPanel = null;
+				}
+				if (Image1 != null) Image1.BeginAnimation (UIElement.OpacityProperty, null);
+				if (Image2 != null) Image2.BeginAnimation (UIElement.OpacityProperty, null);
+				_heightAnimation = null;
 
 				// ✅ 清理预加载缓存
 				ClearPreload ();

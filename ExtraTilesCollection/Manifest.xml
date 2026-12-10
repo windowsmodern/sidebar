@@ -5,7 +5,7 @@
     <DisplayName>PKG_NAME</DisplayName>
     <PublisherDisplayName>Windows Modern</PublisherDisplayName>
     <Description>PKG_DESC</Description>
-    <Logo>Logo.png</Logo>
+    <Logo>Icon.png</Logo>
   </Properties>
   <Prerequisites>
     <OSMinVersion>5.1.2600.0</OSMinVersion>

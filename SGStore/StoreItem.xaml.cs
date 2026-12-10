@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -87,13 +87,28 @@ namespace Sidebar
 			RaiseEvent (new RoutedEventArgs (ClickEvent, this));
 		}
 		private TilePackageItem item = null;
+		public event EventHandler ImageChanged;
 		public TilePackageItem ItemData
 		{
 			get { return item; }
 			set
 			{
 				item = value;
-				Source = item?.SupportedVersionLogo;
+				var remote = item?.SupportedVersionLogo;
+				var cached = ImageCache.TryGetCached (remote);
+				Source = cached ?? new Uri (System.IO.Path.Combine (App.AppRoot.FolderPath, "Images\\Gadget.ico"));
+				if (cached == null && remote != null)
+				{
+					var captured = item;
+					ImageCache.GetAsync (remote).ContinueWith (t => {
+						if (t.Result == null) return;
+						Dispatcher.BeginInvoke (new Action (() => {
+							if (!ReferenceEquals (item, captured)) return;
+							Source = t.Result;
+							if (ImageChanged != null) ImageChanged (this, EventArgs.Empty);
+						}));
+					});
+				}
 				Title = item?.DisplayName;
 				Version = item?.SupportedNewestVersion;
 				Publisher = item?.Publisher;

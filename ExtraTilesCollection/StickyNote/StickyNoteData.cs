@@ -28,25 +28,24 @@ namespace WindowsModern.StickyNote
 			get { return _inkwpf; }
 			set { _inkwpf = value; OnPropertyChanged (nameof (Ink)); }
 		}
-		private HashSet<PropertyChangedEventHandler> changedHandlers = new HashSet<PropertyChangedEventHandler> ();
+		private PropertyChangedEventHandler changedHandlers = null;
 		private object changedEventLock = new object ();
 		private void OnPropertyChanged (string propName)
 		{
 			var e = new PropertyChangedEventArgs (propName);
 			lock (changedEventLock)
 			{
-				foreach (var h in changedHandlers)
-					h?.Invoke (this, e);
+				changedHandlers?.Invoke (this, e);
 			}
 		}
 		public void Dispose ()
 		{
-			changedHandlers?.Clear ();
+			changedHandlers = null;
 		}
 		public event PropertyChangedEventHandler PropertyChanged
 		{
-			add { changedHandlers?.Add (value); }
-			remove { changedHandlers?.Remove (value); }
+			add { changedHandlers += value; }
+			remove { changedHandlers -= value; }
 		}
 	} 
 	public class StickyNoteStoreData: INotifyPropertyChanged, IDisposable
@@ -145,25 +144,24 @@ namespace WindowsModern.StickyNote
 			get { return _isShow; }
 			set { _isShow = value; OnPropertyChanged (nameof (IsShow)); }
 		}
-		private HashSet<PropertyChangedEventHandler> changedHandlers = new HashSet<PropertyChangedEventHandler> ();
+		private PropertyChangedEventHandler changedHandlers = null;
 		private object changedEventLock = new object ();
 		private void OnPropertyChanged (string propName)
 		{
 			var e = new PropertyChangedEventArgs (propName);
 			lock (changedEventLock)
 			{
-				foreach (var h in changedHandlers)
-					h?.Invoke (this, e);
+				changedHandlers?.Invoke (this, e);
 			}
 		}
 		public void Dispose ()
 		{
-			changedHandlers?.Clear ();
+			changedHandlers = null;
 		}
 		public event PropertyChangedEventHandler PropertyChanged
 		{
-			add { changedHandlers?.Add (value); }
-			remove { changedHandlers?.Remove (value); }
+			add { changedHandlers += value; }
+			remove { changedHandlers -= value; }
 		}
 	}
 }

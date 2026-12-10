@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows;
@@ -21,6 +22,42 @@ namespace WindowsModern.StickyNote
 			}
 			UpdateUI ();
 		}
+		private void UserControl_Loaded (object sender, RoutedEventArgs e)
+		{
+			// 先取消再订阅，避免重复进入时挂多个处理器
+			Tile.DataManager.CollectionChanged -= DataManager_CollectionChanged;
+			Tile.DataManager.CollectionChanged += DataManager_CollectionChanged;
+			UpdateUI ();
+		}
+
+		private void UserControl_Unloaded (object sender, RoutedEventArgs e)
+		{
+			Tile.DataManager.CollectionChanged -= DataManager_CollectionChanged;
+		}
+
+		private void DataManager_CollectionChanged (object sender, NotifyCollectionChangedEventArgs e)
+		{
+			if (!Dispatcher.CheckAccess ())
+			{
+				Dispatcher.BeginInvoke (new Action (() => DataManager_CollectionChanged (sender, e)));
+				return;
+			}
+
+			// 尽量保持当前显示的便笺；它被删除时再回退到有效位置
+			var list = Tile.DataManager.Files.Values.ToList ();
+			var current = NoteBubble.NoteStoreData;
+			int index = current == null ? -1 : list.IndexOf (current);
+
+			if (index >= 0)
+				curr = index;
+			else if (curr >= list.Count)
+				curr = list.Count - 1;
+			else if (curr < 0)
+				curr = 0;
+
+			UpdateUI ();
+		}
+
 		private void PrevButton_Click (object sender, RoutedEventArgs e)
 		{
 			Navigate (-1);
@@ -51,6 +88,21 @@ namespace WindowsModern.StickyNote
 			}
 			UpdateUI ();
 		}
+		private StickyNoteStoreData defaultStoreData;
+
+		private StickyNoteStoreData GetDefaultStoreData ()
+		{
+			if (defaultStoreData != null) return defaultStoreData;
+
+			var colorObj = TryFindResource ("TileStickyNoteFillDefault");
+			if (colorObj == null) colorObj = Color.FromRgb (0xFB, 0xF7, 0xCB);
+
+			defaultStoreData = new StickyNoteStoreData () {
+				BackgroundColor = ((Color)colorObj).ToDrawingColor () ?? System.Drawing.Color.FromArgb (0xFB, 0xF7, 0xCB)
+			};
+			return defaultStoreData;
+		}
+
 		private void UpdateUI ()
 		{
 			var notes = Tile.DataManager.Files;
@@ -58,8 +110,10 @@ namespace WindowsModern.StickyNote
 
 			if (total == 0)
 			{
-				NoteBubble.NoteStoreData = null;
-				Tile.Instance.SetTilePanelData (null);
+				// 没有便笺时也显示一张默认空白便笺（与 StickyNoteBubble 构造函数一致）
+				var initData = GetDefaultStoreData ();
+				NoteBubble.NoteStoreData = initData;
+				Tile.Instance.SetTilePanelData (initData);
 				CurrentPage.Text = "0/0";
 			}
 			else

@@ -26,6 +26,9 @@ namespace WindowsModern.FeedTile
 		private TilePanel tilePanel = null;
 		private Timer _refreshTimer;
 		private Timer _refreshDebounceTimer;
+		private readonly Random _refreshRandom = new Random ();
+		private readonly object _refreshTimerLock = new object ();
+		private volatile bool _isDestroyed = false;
 		private CancellationTokenSource _activeRefreshCts;
 		private Thread _activeRefreshThread;
 		private bool _refreshPending = false;
@@ -114,7 +117,7 @@ namespace WindowsModern.FeedTile
 			LoadCacheAndDisplay ();
 			Options.PropertyChanged += Options_PropertyChanged;
 			RequestRefresh (debounceDelayMs: 0);
-			_refreshTimer = new Timer (_ => RequestRefresh (), null, TimeSpan.FromMinutes (30), TimeSpan.FromMinutes (30));
+			ScheduleNextRefresh ();
 			InitContextMenu ();
 		}
 		public override ContextMenu ContextMenu
@@ -167,6 +170,12 @@ namespace WindowsModern.FeedTile
 
 		public override void OnDestroy ()
 		{
+			_isDestroyed = true;
+			lock (_refreshTimerLock)
+			{
+				_refreshTimer?.Dispose ();
+				_refreshTimer = null;
+			}
 			if (ContextMenu != null)
 			{
 				(ContextMenu.Items [0] as MenuItem).Click -= MenuItemRefresh_Click;
@@ -310,6 +319,7 @@ namespace WindowsModern.FeedTile
 				if (flyoutPanel == null) flyoutPanel = new FlyoutPanel ();
 				(flyoutPanel?.Parent as Panel)?.Children?.Clear ();
 				e.ClientArea.Children.Add (flyoutPanel);
+				e.ClientArea.Height = double.NaN;
 			}
 			public override void FlyoutForm_Loaded (object sender, FlyoutAboutEventArgs e)
 			{
@@ -477,6 +487,37 @@ namespace WindowsModern.FeedTile
 		}
 
 		/// <summary>
+		/// 刷新完成后按“有源 30–35 分钟、无源 1–5 分钟”随机排下一次；
+		/// 分钟数带小数（例如 30.5、31.42）。
+		/// </summary>
+		private void ScheduleNextRefresh ()
+		{
+			if (_isDestroyed) return;
+
+			lock (_refreshTimerLock)
+			{
+				double minutes;
+				if (Feeds.Count > 0)
+					minutes = 30.0 + _refreshRandom.NextDouble () * 5.0;   // [30, 35)
+				else
+					minutes = 1.0 + _refreshRandom.NextDouble () * 4.0;    // [1, 5)
+
+				_refreshTimer?.Dispose ();
+				_refreshTimer = new Timer (_ =>
+				{
+					if (_isDestroyed) return;
+					if (IsRefreshing)
+					{
+						ScheduleNextRefresh ();
+						return;
+					}
+					RequestRefresh (debounceDelayMs: 0);
+				}, null, TimeSpan.FromMinutes (minutes), TimeSpan.FromMilliseconds (-1));
+
+			}
+		}
+
+		/// <summary>
 		/// 统一的刷新请求入口，支持 debounce、唯一性和中断重启
 		/// </summary>
 		/// <param name="debounceDelayMs">防抖延迟（毫秒），0 表示立即执行</param>
@@ -559,6 +600,7 @@ namespace WindowsModern.FeedTile
 					}
 					finally
 					{
+						bool shouldSchedule = false;
 						lock (_refreshControlLock)
 						{
 							_isRefreshing = false;
@@ -566,6 +608,7 @@ namespace WindowsModern.FeedTile
 							if (_activeRefreshCts == cts)
 							{
 								_activeRefreshCts = null;
+								shouldSchedule = true;
 							}
 							if (cts != null)
 							{
@@ -573,6 +616,10 @@ namespace WindowsModern.FeedTile
 							}
 						}
 						Utilities.ReleaseLargeResourcesAsync ();
+
+						// 只有“没有被新请求取消”的刷新才负责排下一次
+						if (shouldSchedule)
+							ScheduleNextRefresh ();
 					}
 				});
 

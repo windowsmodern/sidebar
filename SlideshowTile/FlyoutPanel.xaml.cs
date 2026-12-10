@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Windows;
@@ -86,26 +86,9 @@ namespace WindowsModern.SlideshowTile
 
 			try
 			{
-				var bitmap = new BitmapImage ();
-				bitmap.BeginInit ();
-				bitmap.UriSource = new Uri (_currentFile, UriKind.Absolute);
-				bitmap.CacheOption = BitmapCacheOption.None;
-				bitmap.EndInit ();
-				var whratio = bitmap.Width / bitmap.Height;
 				var flyoutWidth = Tile.TileInstance.Application.VisualElements.Flyout.FlyoutWidth;
-				var flyoutHeight = Tile.TileInstance.Application.VisualElements.Flyout.FlyoutHeight;
-				if (whratio > 1)
-				{
-					if (bitmap.Width > flyoutWidth)
-						bitmap.DecodePixelWidth = (int)(flyoutWidth * UITheme.DPIDouble);
-				}
-				else if (whratio <= 1)
-				{
-					if (bitmap.Height > flyoutHeight)
-						bitmap.DecodePixelWidth = (int)(flyoutHeight * UITheme.DPIDouble);
-				}
-				bitmap.Freeze ();
-				Image.Source = bitmap;
+				int decodeWidth = Math.Max (1, (int)Math.Round (flyoutWidth * UITheme.DPIDouble));
+				Image.Source = ImageLoader.Load (_currentFile, decodeWidth);
 			}
 			catch (Exception ex)
 			{

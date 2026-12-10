@@ -611,6 +611,7 @@
 	<x:Null x:Key="TileStickyNoteBubbleWindowFlatMaskRT" />
 	<x:Null x:Key="TileStickyNoteBubbleWindowFlatMaskLB" />
 	<x:Null x:Key="TileStickyNoteBubbleWindowFlatMaskRB" />
+	
 	<Style x:Key="TileStickyNoteBubbleHeader" TargetType="Grid">
 		<Setter Property="Height" Value="43"></Setter>
 	</Style>
@@ -806,6 +807,7 @@
 		<Setter Property="Width" Value="22"></Setter>
 		<Setter Property="Height" Value="22"></Setter>
 	</Style>
+	
 	<Style x:Key="TileStickyNoteBubbleRecordControlsPart" TargetType="Grid">
 		<Setter Property="Margin" Value="8,5,0,5"></Setter>
 	</Style>

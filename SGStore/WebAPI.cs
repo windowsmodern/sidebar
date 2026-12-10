@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,6 +12,7 @@ namespace Sidebar
 	public static class WebAPI
 	{
 		const string baseUri = "https://windowsmodern.github.io/sidebar-web-store";
+		internal static readonly TimeSpan ListCacheMaxAge = TimeSpan.FromDays (3);
 		public static string BaseUri => baseUri;
 		public static TileList GetList ()
 		{
@@ -27,7 +28,7 @@ namespace Sidebar
 			}
 			try
 			{
-				if (File.Exists (cacheFile) && DateTime.UtcNow - File.GetLastWriteTimeUtc (cacheFile) < TimeSpan.FromDays (3))
+				if (File.Exists (cacheFile) && DateTime.UtcNow - File.GetLastWriteTimeUtc (cacheFile) < ListCacheMaxAge)
 				{
 					using (var file = File.OpenText (cacheFile))
 					{
@@ -40,7 +41,7 @@ namespace Sidebar
 			var url = $"{baseUri}/list.json";
 			using (var client = new WebClient ())
 			{
-				var data = client.DownloadData (url);
+				var data = BouncyCastleHttp.DownloadBytes (url);
 				var jsonstr = Encoding.UTF8.GetString (data);
 				try
 				{
