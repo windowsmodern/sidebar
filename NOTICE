@@ -88,6 +88,25 @@ Mkho-Christmas-Snow-flake.ico (Sidebar/Themes/WindowsModern.SnowFall):
     it must be replaced with an original or license-compatible icon
     before such distribution. The rest of the Snowfall theme is MS-PL.
 
+Portable.BouncyCastle 1.9.0 (SGStore):
+    Managed TLS and cryptography library by The Legion of the Bouncy
+    Castle Inc. Used by SGStore/BouncyCastleHttp.cs to provide TLS 1.2
+    on Windows XP and .NET Framework 4.0, where SChannel does not
+    support TLS 1.2. The library is consumed as the NuGet package
+    Portable.BouncyCastle 1.9.0 and is referenced as
+    BouncyCastle.Crypto.dll.
+    License: Bouncy Castle Licence (MIT-style).
+    Full text: SGStore/Lib/BouncyCastle.LICENSE.txt
+    Project: https://www.bouncycastle.org/
+    Package: https://www.nuget.org/packages/Portable.BouncyCastle/1.9.0
+
+SGStore/Resources/isrg_root_x1.cer
+SGStore/Resources/isrg_root_yr.cer:
+    Public ISRG certificates embedded as trust anchors for SGStore's
+    pinned TLS connections. The files are certificate data, not project
+    code. ISRG Root X1 is a public root CA certificate; ISRG Root YR is
+    an ISRG certificate chained to ISRG Root X1.
+
 NuGet packages used by the solution (including AvalonEdit, Newtonsoft.Json,
 HtmlAgilityPack, SharpZipLib, and others):
     These packages retain their own licenses and notices. See the license
