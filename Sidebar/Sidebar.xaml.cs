@@ -2361,6 +2361,7 @@ namespace Sidebar
 		}
 		private void Window_Closed (object sender, EventArgs e)
 		{
+			DestoryHwndSource ();
 			App.Current.Shutdown ();
 		}
 		protected override void OnClosing (CancelEventArgs e)
@@ -2386,7 +2387,6 @@ namespace Sidebar
 			notifyIcon.Visible = false;
 			notifyIcon?.Dispose ();
 			notifyIcon = null;
-			DestoryHwndSource ();
 			Current = null;
 			Notification.ClearAllNotificationWnd ();
 			base.OnClosing (e);

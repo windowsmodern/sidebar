@@ -1234,6 +1234,15 @@
 			</Setter.Value>
 		</Setter>
 	</Style>
+	<!-- Basket -->
+	<ImageSource x:Key="TileBasketFlyoutButtonImageNormal">Images\Basket\ButtonNormal.png</ImageSource>
+	<ImageSource x:Key="TileBasketFlyoutButtonImageHover">Images\Basket\ButtonLight.png</ImageSource>
+	<ImageSource x:Key="TileBasketFlyoutButtonImageActive">Images\Basket\ButtonPress.png</ImageSource>
+	<ImageSource x:Key="TileBasketFlyoutRemoveButtonForegroundNormal">Images\Basket\RemoveItemCan.png</ImageSource>
+	<ImageSource x:Key="TileBasketFlyoutRemoveButtonForegroundDisabled">Images\Basket\RemoveItemCannot.png</ImageSource>
+	<Style x:Key="TileBasketFlyoutButtonContainer" TargetType="Grid">
+		<Setter Property="Background" Value="#D8E6F5"></Setter>
+	</Style>
 	<!--  Materials  -->
 	<!--  Image Buttons  -->
 	<Style x:Key="TileButtonsLeftButton" TargetType="Button">

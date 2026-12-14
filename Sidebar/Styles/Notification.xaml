@@ -203,7 +203,7 @@
 		</Setter>
 		<Setter Property="Margin" Value="20,15,5,0" />
 		<Setter Property="CornerRadius" Value="4" />
-		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="BorderThickness" Value="1" />
 	</Style>
 	<Style x:Key="NotificationTextAreaInnerBorder" TargetType="Border">
 		<Setter Property="BorderBrush">
@@ -218,13 +218,13 @@
 			</Setter.Value>
 		</Setter>
 		<Setter Property="CornerRadius" Value="3" />
-		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="BorderThickness" Value="1" />
 	</Style>
 	<Style x:Key="NotificationTextAreaTextPart" TargetType="Border">
 		<Setter Property="BorderBrush" Value="#05FFFFFF" />
 		<Setter Property="CornerRadius" Value="2" />
 		<Setter Property="BorderThickness" Value="1" />
-		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Background" Value="White" />
 		<Setter Property="Margin" Value="0" />
 		<Setter Property="Cursor" Value="Hand" />
 	</Style>

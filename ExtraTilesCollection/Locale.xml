@@ -182,8 +182,56 @@
 		<lang name="zh-CN">粗</lang>
 		<lang name="en-US">Thick</lang>
 	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLTIP_DELETE">
+		<lang name="zh-CN">清空此便条</lang>
+		<lang name="en-US">Clear this Note</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLTIP_AUDIO">
+		<lang name="zh-CN">显示音频控件</lang>
+		<lang name="en-US">Show Audio Controls</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLTIP_TEXT">
+		<lang name="zh-CN">切换到墨迹</lang>
+		<lang name="en-US">Switch to Writing</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLTIP_PEN">
+		<lang name="zh-CN">切换到文本</lang>
+		<lang name="en-US">Switch to Typing</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLTIP_CLOSE">
+		<lang name="zh-CN">关闭</lang>
+		<lang name="en-US">Close</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLTIP_PLAY">
+		<lang name="zh-CN">播放</lang>
+		<lang name="en-US">Play</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLTIP_PAUSE">
+		<lang name="zh-CN">暂停</lang>
+		<lang name="en-US">Pause</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLTIP_RECORD">
+		<lang name="zh-CN">录制</lang>
+		<lang name="en-US">Record</lang>
+	</resource>
+	<resource id="TILE_STICKYNOTE_BUBBLE_TOOLTIP_STOP">
+		<lang name="zh-CN">停止</lang>
+		<lang name="en-US">Stop</lang>
+	</resource>
 	<resource id="TILE_PROGRAMLIST_DISPNAME">
 		<lang name="zh-CN">程序列表</lang>
 		<lang name="en-US">Program List</lang>
+	</resource>
+	<resource id="TILE_BASKET_DISPNAME">
+		<lang name="zh-CN">暂存篮</lang>
+		<lang name="en-US">Basket</lang>
+	</resource>
+	<resource id="TILE_BASKET_EMPTY">
+		<lang name="zh-CN">清空篮</lang>
+		<lang name="en-US">Empty Basket</lang>
+	</resource>
+		<resource id="TILE_BASKET_REMOVE">
+		<lang name="zh-CN">移除</lang>
+		<lang name="en-US">Remove</lang>
 	</resource>
 </resources>

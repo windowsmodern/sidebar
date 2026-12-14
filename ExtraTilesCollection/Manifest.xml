@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Manifest Version="2">
-  <Identity Name="WindowsModern.ExtraTileCollection" Publisher="CN=Whistler (Windows Modern)" Version="1.0.0.0" ProcessorArchitecture="Neutral" />
+  <Identity Name="WindowsModern.ExtraTileCollection" Publisher="CN=Whistler (Windows Modern)" Version="1.0.0.1" ProcessorArchitecture="Neutral" />
   <Properties>
     <DisplayName>PKG_NAME</DisplayName>
     <PublisherDisplayName>Windows Modern</PublisherDisplayName>
@@ -21,6 +21,12 @@
 			<VisualElements DisplayName="TILE_PROGRAMLIST_DISPNAME" Logo="ProgramList\ProgramList.png">
 				<Tile MinHeight="27" MaxHeight="300" DefaultHeight="50" CanPinBottom="true" Overflow="Scroll" />
 				<Flyout FlyoutWidth="360" FlyoutHeight="400" FlyoutCanResize="false" />
+			</VisualElements>
+		</Application>
+		<Application Id="Basket" Executable="WindowsModern.ExtraTilesCollection.dll" EntryPoint="WindowsModern.Basket.Tile" HasFlyout="true" HasProperties="false">
+			<VisualElements DisplayName="TILE_BASKET_DISPNAME" Logo="Basket\SmallIcon.png">
+				<Tile MinHeight="44" MaxHeight="300" DefaultHeight="103" CanPinBottom="true" Overflow="Hidden" />
+				<Flyout FlyoutWidth="200" FlyoutHeight="300" FlyoutCanResize="false" />
 			</VisualElements>
 		</Application>
   </Applications>

@@ -56,6 +56,8 @@ namespace WindowsModern.StickyNote
 		{
 			var playBtnStyle = "TileStickyNoteBubblePlayButton";
 			var recordBtnStyle = "TileStickyNoteBubbleRecordButton";
+			var playBtnTooltip = "TILE_STICKYNOTE_BUBBLE_TOOLTIP_PLAY";
+			var recordBtnTooltip = "TILE_STICKYNOTE_BUBBLE_TOOLTIP_RECORD";
 			RecordAudioSlider.IsEnabled = !(recoder.AudioMode == AudioMode.Record || recoder.State == AudioPlayState.Stopped || recoder.AudioMode == AudioMode.None);
 			PlayButton.IsEnabled = recoder.RecordedAudio != null;
 			if (recoder.State == AudioPlayState.Playing)
@@ -72,9 +74,12 @@ namespace WindowsModern.StickyNote
 				case AudioPlayState.Playing:
 					playBtnStyle = "TileStickyNoteBubblePauseButton";
 					recordBtnStyle = "TileStickyNoteBubbleStopButton";
+					playBtnTooltip = "TILE_STICKYNOTE_BUBBLE_TOOLTIP_PAUSE";
+					recordBtnTooltip = "TILE_STICKYNOTE_BUBBLE_TOOLTIP_STOP";
 					break;
 				case AudioPlayState.Paused:
 					recordBtnStyle = "TileStickyNoteBubbleStopButton";
+					recordBtnTooltip = "TILE_STICKYNOTE_BUBBLE_TOOLTIP_STOP";
 					break;
 				case AudioPlayState.Stopped:
 					break;
@@ -83,6 +88,8 @@ namespace WindowsModern.StickyNote
 			RecordButton.SetResourceReference (StyleProperty, recordBtnStyle);
 			ResetRecordButtonImagesColoredStatus (PlayButton, RecordButton);
 			UpdateRecordButtonImages (PlayButton, RecordButton);
+			PlayButton.ToolTip = Tile.Instance?.Region?.StringResources?.SuitableResource (playBtnTooltip);
+			RecordButton.ToolTip = Tile.Instance?.Region?.StringResources?.SuitableResource (recordBtnTooltip);
 		}
 		private void Recoder_PropertyChanged (object sender, System.ComponentModel.PropertyChangedEventArgs e)
 		{
@@ -299,8 +306,8 @@ namespace WindowsModern.StickyNote
 				}
 				if (foreground != null)
 				{
-					var typestr = background.Tag as string;
-					foreground.DisabledSource = ImageColorMapper.MapImageColors (GetResourceImageSource ($"TileStickyNoteBubble{typestr}ButtonForeground"), drawingColor);
+					var typestr = foreground.Tag as string;
+					foreground.DisabledSource = ImageColorMapper.MapImageColors (GetResourceImageSource ($"TileStickyNoteBubble{typestr}ButtonForegroundDisabledImage"), drawingColor);
 				}
 			}
 		}
@@ -563,12 +570,14 @@ namespace WindowsModern.StickyNote
 				ContentPanel.ContentMode = NoteContentMode.Ink;
 				KbdPenItem.SetResourceReference (StyleProperty, "TileStickyNoteBubbleMenuItemImageItemPen");
 				UpdateMenuImageItems (KbdPenItem);
+				KbdPenItem.ToolTip = Tile.Instance?.Region?.StringResources?.SuitableResource ("TILE_STICKYNOTE_BUBBLE_TOOLTIP_PEN");
 			}
 			else
 			{
 				ContentPanel.ContentMode = NoteContentMode.Text;
 				KbdPenItem.SetResourceReference (StyleProperty, "TileStickyNoteBubbleMenuItemImageItemKeyboard");
 				UpdateMenuImageItems (KbdPenItem);
+				KbdPenItem.ToolTip = Tile.Instance?.Region?.StringResources?.SuitableResource ("TILE_STICKYNOTE_BUBBLE_TOOLTIP_TEXT");
 			}
 		}
 		private void ContentPanel_ContentChanged (object sender, EventArgs e)

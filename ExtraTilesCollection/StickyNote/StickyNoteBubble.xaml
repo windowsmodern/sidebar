@@ -64,19 +64,19 @@
 							</ControlTemplate>
 						</MenuItem.Template>
 					</MenuItem>
-					<MenuItem Name="DeleteItem" Click="DeleteItem_Click" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemDelete}"></MenuItem>
-					<MenuItem Name="RecordItem" Click="RecordItem_Click" IsCheckable="True" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemRecord}" Checked="RecordItem_CheckedChanged" Unchecked="RecordItem_CheckedChanged"></MenuItem>
-					<MenuItem Name="KbdPenItem" Click="KbdPenItem_Click" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemKeyboard}"></MenuItem>
+					<MenuItem Name="DeleteItem" Click="DeleteItem_Click" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemDelete}" ToolTip="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLTIP_DELETE', Converter={StaticResource StringResources}}"></MenuItem>
+					<MenuItem Name="RecordItem" Click="RecordItem_Click" IsCheckable="True" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemRecord}" ToolTip="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLTIP_AUDIO', Converter={StaticResource StringResources}}" Checked="RecordItem_CheckedChanged" Unchecked="RecordItem_CheckedChanged"></MenuItem>
+					<MenuItem Name="KbdPenItem" Click="KbdPenItem_Click" Style="{DynamicResource TileStickyNoteBubbleMenuItemImageItemKeyboard}" ToolTip="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLTIP_TEXT', Converter={StaticResource StringResources}}"></MenuItem>
 				</Menu>
-				<Button Name="CloseButton" Style="{DynamicResource TileStickyNoteBubbleCloseButton}" Click="CloseButton_Click"></Button>
+				<Button Name="CloseButton" Style="{DynamicResource TileStickyNoteBubbleCloseButton}" Click="CloseButton_Click" ToolTip="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLTIP_CLOSE', Converter={StaticResource StringResources}}"></Button>
 			</Grid>
 			<Grid Name="NoteControlPart" DockPanel.Dock="Top">
 				<Grid Name="NoteRecordPart" Visibility="Collapsed" Style="{DynamicResource TileStickyNoteBubbleRecordContainer}">
 					<DockPanel>
 						<Grid Style="{DynamicResource TileStickyNoteBubbleRecordControlsPart}">
 							<Image Name="RecordButtonTray" Style="{DynamicResource TileStickyNoteBubbleRecordTray}"></Image>
-							<Button Name="PlayButton" Click="PlayButton_Click" Style="{DynamicResource TileStickyNoteBubblePlayButton}"></Button>
-							<Button Name="RecordButton" Click="RecordButton_Click" Style="{DynamicResource TileStickyNoteBubbleRecordButton}"></Button>
+							<Button Name="PlayButton" Click="PlayButton_Click" Style="{DynamicResource TileStickyNoteBubblePlayButton}" ToolTip="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLTIP_PLAY', Converter={StaticResource StringResources}}"></Button>
+							<Button Name="RecordButton" Click="RecordButton_Click" Style="{DynamicResource TileStickyNoteBubbleRecordButton}" ToolTip="{Binding Source='TILE_STICKYNOTE_BUBBLE_TOOLTIP_RECORD', Converter={StaticResource StringResources}}"></Button>
 						</Grid>
 						<TextBlock Name="RecordAudioInfo" Style="{DynamicResource TileStickyNoteBubbleRecordAudioInfo}">00:00</TextBlock>
 						<Slider Name="RecordAudioSlider" Style="{DynamicResource TileStickyNoteBubbleRecordAudioSlider}" PreviewMouseLeftButtonDown="RecordAudioSlider_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="RecordAudioSlider_PreviewMouseLeftButtonUp"></Slider>

@@ -1,0 +1,135 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+					xmlns:pres="clr-namespace:Sidebar.Presentation"
+					xmlns:snt="clr-namespace:Sidebar;assembly=Native"
+                    xmlns:local="clr-namespace:Sidebar">
+	<!--  Basket  -->
+	<Style x:Key="TileBasketTileContainer" TargetType="Grid">
+		<Setter Property="MaxHeight" Value="100"></Setter>
+		<Setter Property="VerticalAlignment" Value="Top"></Setter>
+	</Style>
+	<Style x:Key="TileBasketTileWatermarkCustom" TargetType="Control">
+		<Setter Property="Visibility" Value="Collapsed"></Setter>
+		<Setter Property="Opacity" Value="0"></Setter>
+	</Style>
+	<ImageSource x:Key="TileBasketTileWatermarkImage">..\..\Images\Basket\Basket.png</ImageSource>
+	<Style x:Key="TileBasketTileWatermark" TargetType="Image">
+		<Setter Property="Source" Value="{DynamicResource TileBasketTileWatermarkImage}" />
+		<Setter Property="Stretch" Value="None"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Center"></Setter>
+		<Setter Property="Margin" Value="3"></Setter>
+		<Setter Property="VerticalAlignment" Value="Top"></Setter>
+	</Style>
+	<Style x:Key="TileBasketTileCountTray" TargetType="Ellipse">
+		<Setter Property="Fill">
+			<Setter.Value>
+				<RadialGradientBrush>
+					<GradientStop Color="#CCCCCC" Offset="0" />
+					<GradientStop Color="#888888" Offset="1" />
+				</RadialGradientBrush>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileBasketTileCountShow" TargetType="ContentControl">
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="ContentControl">
+					<Grid>
+						<Ellipse Style="{DynamicResource TileBasketTileCountTray}"></Ellipse>
+						<ContentPresenter Content="{TemplateBinding Content}" 
+										  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" 
+										  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+										  Margin="{TemplateBinding Padding}"
+										  TextBlock.FontFamily="{TemplateBinding FontFamily}"
+										  TextBlock.FontSize="{TemplateBinding FontSize}"
+										  TextBlock.FontWeight="{TemplateBinding FontWeight}"
+										  TextBlock.Foreground="{TemplateBinding Foreground}"
+										  ></ContentPresenter>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+		<Setter Property="FontFamily" Value="Franklin Gothic Medium" />
+		<Setter Property="Foreground" Value="White" />
+		<Setter Property="FontSize" Value="24" />
+		<Setter Property="HorizontalContentAlignment" Value="Center"></Setter>
+		<Setter Property="VerticalContentAlignment" Value="Center"></Setter>
+		<Setter Property="Margin" Value="4"></Setter>
+	</Style>
+	<Style x:Key="TileBasketTilePreviewContainer" TargetType="FrameworkElement">
+		<Setter Property="Margin" Value="5"></Setter>
+	</Style>
+	<Style x:Key="TileBasketFlyoutFileListItemContainer" TargetType="ListViewItem">
+		<Setter Property="Margin" Value="0,0,1,8"></Setter>
+		<Setter Property="Padding" Value="2"></Setter>
+	</Style>
+	<Style x:Key="TileBasketFlyoutListItemContentContainer" TargetType="StackPanel">
+		<Setter Property="Width" Value="70"></Setter>
+		<Setter Property="MaxHeight" Value="63"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Center"></Setter>
+		<Setter Property="VerticalAlignment" Value="Top"></Setter>
+	</Style>
+	<Style x:Key="TileBasketFlyoutListItemContentImage" TargetType="Image">
+		<Setter Property="Width" Value="32"></Setter>
+		<Setter Property="Height" Value="32"></Setter>
+		<Setter Property="HorizontalAlignment" Value="Center"></Setter>
+		<Setter Property="Margin" Value="1"></Setter>
+		<Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality"></Setter>
+	</Style>
+	<Style x:Key="TileBasketFlyoutListItemContentText" TargetType="TextBlock">
+		<Setter Property="TextWrapping" Value="Wrap"></Setter>
+		<Setter Property="TextTrimming" Value="CharacterEllipsis"></Setter>
+		<Setter Property="TextAlignment" Value="Center"></Setter>
+		<Setter Property="Margin" Value="1,2,1,1"></Setter>
+		<Setter Property="LineStackingStrategy" Value="BlockLineHeight"></Setter>
+		<Setter Property="MaxHeight" Value="26"></Setter>
+	</Style>
+	<Style x:Key="TileBasketFlyoutFileList" TargetType="ListView">
+		<Setter Property="BorderThickness" Value="0"></Setter>
+		<Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"></Setter>
+		<Setter Property="Padding" Value="3,4"></Setter>
+		<Setter Property="ItemContainerStyle" Value="{DynamicResource TileBasketFlyoutFileListItemContainer}"></Setter>
+		<Setter Property="ItemsPanel">
+			<Setter.Value>
+				<ItemsPanelTemplate>
+					<WrapPanel Orientation="Horizontal" ItemWidth="75" ItemHeight="74"/>
+				</ItemsPanelTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<ImageSource x:Key="TileBasketFlyoutButtonImageNormal">..\..\Images\Basket\ButtonNormal.png</ImageSource>
+	<ImageSource x:Key="TileBasketFlyoutButtonImageHover">..\..\Images\Basket\ButtonLight.png</ImageSource>
+	<ImageSource x:Key="TileBasketFlyoutButtonImageActive">..\..\Images\Basket\ButtonPress.png</ImageSource>
+	<ImageSource x:Key="TileBasketFlyoutRemoveButtonForegroundNormal">..\..\Images\Basket\RemoveItemCan.png</ImageSource>
+	<ImageSource x:Key="TileBasketFlyoutRemoveButtonForegroundDisabled">..\..\Images\Basket\RemoveItemCannot.png</ImageSource>
+	<Style x:Key="TileBasketFlyoutRemoveButton" TargetType="Button">
+		<Setter Property="Width" Value="27"/>
+		<Setter Property="Height" Value="27"/>
+		<Setter Property="HorizontalAlignment" Value="Right"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Grid Background="Transparent">
+						<HackImage x:Name="BgImage" HackThickness="3" Source="{DynamicResource TileBasketFlyoutButtonImageNormal}"/>
+						<Image x:Name="IconImage" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" Source="{DynamicResource TileBasketFlyoutRemoveButtonForegroundNormal}"/>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="IconImage" Property="Source" Value="{DynamicResource TileBasketFlyoutRemoveButtonForegroundDisabled}"/>
+							<Setter TargetName="BgImage" Property="Opacity" Value="0.5"/>
+						</Trigger>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="BgImage" Property="Source" Value="{DynamicResource TileBasketFlyoutButtonImageHover}"/>
+						</Trigger>
+						<Trigger Property="IsPressed" Value="True">
+							<Setter TargetName="BgImage" Property="Source" Value="{DynamicResource TileBasketFlyoutButtonImageActive}"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+	<Style x:Key="TileBasketFlyoutButtonContainer" TargetType="Grid">
+		<Setter Property="Background" Value="#EDEDED"></Setter>
+	</Style>
+</ResourceDictionary>

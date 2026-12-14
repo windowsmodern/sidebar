@@ -1,0 +1,65 @@
+﻿<UserControl x:Class="WindowsModern.Basket.TilePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:WindowsModern.Basket"
+             mc:Ignorable="d"  DragOver="UserControl_DragOver" Drop="UserControl_Drop"
+			 AllowDrop="True" Loaded="UserControl_Loaded" Unloaded="UserControl_Unloaded"
+             d:DesignHeight="300" d:DesignWidth="300">
+	<UserControl.Resources>
+		<local:PathToPreviewConverter x:Key="PathToPreview" />
+		<local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
+		<BooleanToVisibilityConverter x:Key="BoolToVis" />
+		<Storyboard x:Key="WatermarkFadeOutStoryboard">
+			<DoubleAnimation Storyboard.TargetName="Watermark" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:2" />
+		</Storyboard>
+		<Storyboard x:Key="WatermarkFadeInStoryboard">
+			<DoubleAnimation Storyboard.TargetName="Watermark" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3" />
+		</Storyboard>
+		<Storyboard x:Key="CountFadeOutStoryboard">
+			<DoubleAnimation Storyboard.TargetName="CountShow" Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:8" />
+		</Storyboard>
+		<Style x:Key="PreviewImageStyle" TargetType="Image">
+			<Setter Property="Stretch" Value="Uniform" />
+			<Setter Property="HorizontalAlignment" Value="Left" />
+			<Setter Property="VerticalAlignment" Value="Bottom" />
+			<Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+			<Style.Triggers>
+				<EventTrigger RoutedEvent="Loaded">
+					<BeginStoryboard>
+						<Storyboard>
+							<DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2" />
+						</Storyboard>
+					</BeginStoryboard>
+				</EventTrigger>
+				<DataTrigger Binding="{Binding Items.Count, Converter={x:Static local:CountToBoolConverter.Instance}}" Value="False">
+					<Setter Property="HorizontalAlignment" Value="Center" />
+				</DataTrigger>
+			</Style.Triggers>
+		</Style>
+	</UserControl.Resources>
+	<Grid Style="{DynamicResource TileBasketTileContainer}">
+		<Control Style="{DynamicResource TileBasketTileWatermarkCustom}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"></Control>
+		<Image Name="Watermark" Style="{DynamicResource TileBasketTileWatermark}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"></Image>
+		<local:SquarePanel x:Name="PreviewContainer" Style="{DynamicResource TileBasketTilePreviewContainer}"></local:SquarePanel>
+		<ItemsControl ItemsSource="{Binding Items}" ClipToBounds="False" Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVis}}">
+			<ItemsControl.ItemsPanel>
+				<ItemsPanelTemplate>
+					<local:MultiSelectPanel />
+				</ItemsPanelTemplate>
+			</ItemsControl.ItemsPanel>
+			<ItemsControl.ItemContainerStyle>
+				<Style TargetType="ContentPresenter">
+					<Setter Property="Margin" Value="0"/>
+				</Style>
+			</ItemsControl.ItemContainerStyle>
+			<ItemsControl.ItemTemplate>
+				<DataTemplate>
+					<Image Source="{Binding Converter={StaticResource PathToPreview}}"  Style="{DynamicResource PreviewImageStyle}"  />
+				</DataTemplate>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
+		<ContentControl Name="CountShow" Style="{DynamicResource TileBasketTileCountShow}" Content="{Binding Count}" Opacity="0"></ContentControl>
+	</Grid>
+</UserControl>

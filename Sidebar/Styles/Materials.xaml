@@ -32,11 +32,6 @@
 	<Style x:Key="TilePeopleNearbyOnLight" TargetType="Image">
 		<Setter Property="Source" Value="{DynamicResource TilePeopleNearbyOnImageLight}" />
 	</Style>
-	<!--  Basket  -->
-	<ImageSource x:Key="TileBasketTileImageImage">..\Images\Basket\Basket.png</ImageSource>
-	<Style x:Key="TileBasketTileImage" TargetType="Image">
-		<Setter Property="Source" Value="{DynamicResource TileBasketTileImageImage}" />
-	</Style>
 	<!--  Button Image  -->
 	<ImageSource x:Key="TileIconItemHoverImage">..\Images\Others\IconItemHover.png</ImageSource>
 	<ImageSource x:Key="TileIconItemActiveImage">..\Images\Others\IconItemPress.png</ImageSource>

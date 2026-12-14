@@ -261,7 +261,7 @@ namespace Sidebar
 		}
 		private void Root_Unloaded (object sender, RoutedEventArgs e)
 		{
-			
+
 		}
 		private void Root_SizeChanged (object sender, System.Windows.SizeChangedEventArgs e)
 		{
@@ -280,8 +280,8 @@ namespace Sidebar
 		}
 		private void Root_Closed (object sender, EventArgs e)
 		{
-			App.Current.MainWindow.SizeChanged -= MainWindow_SizeChanged;
-			ScreenChangeNotifier.WorkingAreaChanged -= ScreenChangeNotifier_WorkingAreaChanged;
+			try { App.Current.MainWindow.SizeChanged -= MainWindow_SizeChanged; } catch { }
+			try { ScreenChangeNotifier.WorkingAreaChanged -= ScreenChangeNotifier_WorkingAreaChanged; } catch { }
 			Utilities.ReleaseLargeResourcesAsync ();
 			lock (popuplock)
 			{

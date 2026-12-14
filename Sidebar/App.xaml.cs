@@ -8,6 +8,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,6 +16,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Forms.VisualStyles;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Microsoft.WindowsAPICodePack.Dialogs;
@@ -251,6 +253,7 @@ namespace Sidebar
 			SidebarPipe.StartServer ();
 			UpdateTheme ();
 			SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+			SessionEnding += App_SessionEnding;
 			ReleaseLargeResourcesAsync ();
 		}
 		private void SystemEvents_UserPreferenceChanged (object sender, UserPreferenceChangedEventArgs e)
@@ -523,6 +526,31 @@ namespace Sidebar
 			Aero,
 			XPTheme,
 			Others
+		}
+		#endregion
+		#region Shutdown
+		[DllImport ("user32.dll", CharSet = CharSet.Unicode)]
+		private static extern bool ShutdownBlockReasonCreate (IntPtr hWnd, string reason);
+		[DllImport ("user32.dll")]
+		private static extern bool ShutdownBlockReasonDestroy (IntPtr hWnd);
+		private void App_SessionEnding (object sender, SessionEndingCancelEventArgs e)
+		{
+			try
+			{
+				var window = this.MainWindow;
+				if (window == null) return;
+				var hwnd = new WindowInteropHelper (window).Handle;
+				try
+				{
+					ShutdownBlockReasonCreate (hwnd, "Sidebar: saving settings...");
+					//DoCleanupWithTimeout (TimeSpan.FromSeconds (5));
+				}
+				finally
+				{
+					ShutdownBlockReasonDestroy (hwnd);
+				}
+			}
+			catch { }
 		}
 		#endregion
 	}

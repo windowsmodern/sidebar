@@ -32,7 +32,7 @@ namespace Sidebar
 			if (string.IsNullOrWhiteSpace (msgwnd.MessageDescription.Text))
 				msgwnd.MessageDescription.Visibility = Visibility.Collapsed;
 			msgwnd.MessageDetail.Text = GetDetailException (e);
-			SystemSounds.Hand.Play ();
+			//SystemSounds.Hand.Play ();
 			if (showdialog) msgwnd.ShowDialog ();
 			else msgwnd.Show ();
 			return msgwnd;

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -125,6 +126,121 @@ namespace Sidebar
 		{
 			if (d is Visual || d is Visual3D) return VisualTreeHelper.GetParent (d);
 			return LogicalTreeHelper.GetParent (d);
+		}
+	}
+	public sealed class DoubleClickEventArgs: RoutedEventArgs
+	{
+		public MouseButton Button { get; private set; }
+		public bool IsTouch { get; private set; }
+		public DoubleClickEventArgs (MouseButton button, bool isTouch) : base () { this.Button = button; this.IsTouch = isTouch; }
+		protected override void InvokeEventHandler (Delegate genericHandler, object genericTarget)
+		{
+			var handler = genericHandler as EventHandler<DoubleClickEventArgs>;
+			if (handler != null) handler (genericTarget, this);
+		}
+	}
+	/// <summary>
+	/// Attached RoutedEvents for left/right double-click on any UIElement, adapted for mouse, touch and stylus.
+	/// 给任意 UIElement 添加左键/右键双击能力的附加路由事件，适配鼠标、触屏、触屏笔。
+	/// local:DoubleClick.LeftDoubleClick="OnXxxLeftDoubleClick"
+	/// local:DoubleClick.RightDoubleClick="OnXxxRightDoubleClick"
+	/// </summary>
+	public static class DoubleClick
+	{
+		[DllImport ("user32.dll")]
+		private static extern uint GetDoubleClickTime ();
+		[DllImport ("user32.dll")]
+		private static extern int GetSystemMetrics (int nIndex);
+		private const int SM_CXDOUBLECLK = 36;
+		private const int SM_CYDOUBLECLK = 37;
+		private sealed class ElementState
+		{
+			public DateTime LastLeftDownTime;
+			public Point LastLeftDownPos;
+			public DateTime LastRightDownTime;
+			public Point LastRightDownPos;
+		}
+		private static readonly ConditionalWeakTable<DependencyObject, ElementState> _states = new ConditionalWeakTable<DependencyObject, ElementState> ();
+		private static ElementState GetState (DependencyObject d) { return _states.GetValue (d, k => new ElementState ()); }
+		public static readonly RoutedEvent LeftDoubleClickEvent = EventManager.RegisterRoutedEvent ("LeftDoubleClick", RoutingStrategy.Bubble, typeof (EventHandler<DoubleClickEventArgs>), typeof (DoubleClick));
+		public static readonly RoutedEvent RightDoubleClickEvent = EventManager.RegisterRoutedEvent ("RightDoubleClick", RoutingStrategy.Bubble, typeof (EventHandler<DoubleClickEventArgs>), typeof (DoubleClick));
+		static DoubleClick ()
+		{
+			EventManager.RegisterClassHandler (typeof (UIElement), UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler (OnPreviewMouseLeftButtonDown), true);
+			EventManager.RegisterClassHandler (typeof (UIElement), UIElement.PreviewMouseRightButtonDownEvent, new MouseButtonEventHandler (OnPreviewMouseRightButtonDown), true);
+			EventManager.RegisterClassHandler (typeof (UIElement), UIElement.PreviewStylusDownEvent, new StylusDownEventHandler (OnPreviewStylusDown), true);
+			EventManager.RegisterClassHandler (typeof (UIElement), UIElement.PreviewStylusSystemGestureEvent, new StylusSystemGestureEventHandler (OnPreviewStylusSystemGesture), true);
+		}
+		public static void AddLeftDoubleClickHandler (DependencyObject d, EventHandler<DoubleClickEventArgs> handler) { var element = d as UIElement; if (element == null || handler == null) return; element.AddHandler (LeftDoubleClickEvent, handler); }
+		public static void RemoveLeftDoubleClickHandler (DependencyObject d, EventHandler<DoubleClickEventArgs> handler) { var element = d as UIElement; if (element == null || handler == null) return; element.RemoveHandler (LeftDoubleClickEvent, handler); }
+		public static void AddRightDoubleClickHandler (DependencyObject d, EventHandler<DoubleClickEventArgs> handler) { var element = d as UIElement; if (element == null || handler == null) return; element.AddHandler (RightDoubleClickEvent, handler); }
+		public static void RemoveRightDoubleClickHandler (DependencyObject d, EventHandler<DoubleClickEventArgs> handler) { var element = d as UIElement; if (element == null || handler == null) return; element.RemoveHandler (RightDoubleClickEvent, handler); }
+		private static void OnPreviewMouseLeftButtonDown (object sender, MouseButtonEventArgs e)
+		{
+			var element = sender as UIElement;
+			if (element == null || !ReferenceEquals (element, e.OriginalSource)) return;
+			if (e.StylusDevice != null) return;
+			HandleLeft (element, e.GetPosition (element), DateTime.UtcNow, false);
+		}
+		private static void OnPreviewMouseRightButtonDown (object sender, MouseButtonEventArgs e)
+		{
+			var element = sender as UIElement;
+			if (element == null || !ReferenceEquals (element, e.OriginalSource)) return;
+			if (e.StylusDevice != null) return;
+			HandleRight (element, e.GetPosition (element), DateTime.UtcNow, false);
+		}
+		private static void OnPreviewStylusDown (object sender, StylusDownEventArgs e)
+		{
+			var element = sender as UIElement;
+			if (element == null || !ReferenceEquals (element, e.OriginalSource)) return;
+			if (e.StylusDevice == null || e.StylusDevice.TabletDevice == null) return;
+			if (e.StylusDevice.TabletDevice.Type != TabletDeviceType.Touch && e.StylusDevice.TabletDevice.Type != TabletDeviceType.Stylus) return;
+			HandleLeft (element, e.GetPosition (element), DateTime.UtcNow, true);
+		}
+		private static void OnPreviewStylusSystemGesture (object sender, StylusSystemGestureEventArgs e)
+		{
+			if (e.SystemGesture != SystemGesture.RightTap) return;
+			var element = sender as UIElement;
+			if (element == null || !ReferenceEquals (element, e.OriginalSource)) return;
+			HandleRight (element, e.GetPosition (element), DateTime.UtcNow, true);
+		}
+		private static void HandleLeft (UIElement element, Point pos, DateTime now, bool isTouch)
+		{
+			var state = GetState (element);
+			if (IsDouble (state.LastLeftDownTime, state.LastLeftDownPos, now, pos, MouseButton.Left, isTouch))
+			{
+				state.LastLeftDownTime = DateTime.MinValue;
+				element.RaiseEvent (new DoubleClickEventArgs (MouseButton.Left, isTouch) { RoutedEvent = LeftDoubleClickEvent });
+			}
+			else
+			{
+				state.LastLeftDownTime = now;
+				state.LastLeftDownPos = pos;
+			}
+		}
+		private static void HandleRight (UIElement element, Point pos, DateTime now, bool isTouch)
+		{
+			var state = GetState (element);
+			if (IsDouble (state.LastRightDownTime, state.LastRightDownPos, now, pos, MouseButton.Right, isTouch))
+			{
+				state.LastRightDownTime = DateTime.MinValue;
+				element.RaiseEvent (new DoubleClickEventArgs (MouseButton.Right, isTouch) { RoutedEvent = RightDoubleClickEvent });
+			}
+			else
+			{
+				state.LastRightDownTime = now;
+				state.LastRightDownPos = pos;
+			}
+		}
+		private static bool IsDouble (DateTime last, Point lastPos, DateTime now, Point pos, MouseButton button, bool isTouch)
+		{
+			if (last == DateTime.MinValue) return false;
+			double threshold = GetDoubleClickTime ();
+			if (isTouch && button == MouseButton.Right) threshold = Math.Max (threshold, 1000);
+			if ((now - last).TotalMilliseconds > threshold) return false;
+			if (Math.Abs (lastPos.X - pos.X) > GetSystemMetrics (SM_CXDOUBLECLK)) return false;
+			if (Math.Abs (lastPos.Y - pos.Y) > GetSystemMetrics (SM_CYDOUBLECLK)) return false;
+			return true;
 		}
 	}
 }
