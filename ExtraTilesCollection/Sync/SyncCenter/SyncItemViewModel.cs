@@ -249,13 +249,16 @@ namespace WindowsModern.Sync
                     if (icon != null) break;
                 }
             }
-            if (icon == null && initialize)
+            ImageSource icon32 = ToImageSource(handler.Icon32);
+            if (icon == null && icon32 == null)
             {
-                try { icon = ToImageSource(IconUtil.GetFallbackBitmap()); }
+                try { icon = ToImageSource(IconUtil.GetFallbackBitmap(16)); }
                 catch { icon = null; }
+                try { icon32 = ToImageSource(IconUtil.GetFallbackBitmap(32)); }
+                catch { icon32 = null; }
             }
             if (icon != null || initialize) Icon = icon;
-            SetIcon32(ToImageSource(handler.Icon32));
+            SetIcon32(icon32);
 
             LastSyncText = GetLastSyncText(handler);
             RefreshDisplayState();

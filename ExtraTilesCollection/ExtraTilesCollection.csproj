@@ -45,7 +45,7 @@
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
     <Reference Include="PresentationFramework.Theme, Version=1.0.13.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\Win32ThemeStyle.WPF.1.0.26\lib\net40\PresentationFramework.Theme.dll</HintPath>
+      <HintPath>..\packages\Win32ThemeStyle.WPF.1.0.27\lib\net40\PresentationFramework.Theme.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="SimpleMapi.NET, Version=1.2.1.0, Culture=neutral, processorArchitecture=MSIL">
@@ -63,12 +63,12 @@
     <Reference Include="System.Data" />
     <Reference Include="System.Xml" />
     <Reference Include="ThemeExplorer.Core, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\Win32ThemeStyle.WPF.1.0.26\lib\net40\ThemeExplorer.Core.dll</HintPath>
+      <HintPath>..\packages\Win32ThemeStyle.WPF.1.0.27\lib\net40\ThemeExplorer.Core.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="UIAutomationProvider" />
     <Reference Include="Win32.SyncCenter, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\Win32.SyncCenter.1.2.0\lib\net40\Win32.SyncCenter.dll</HintPath>
+      <HintPath>..\packages\Win32.SyncCenter.1.2.1\lib\net40\Win32.SyncCenter.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="WindowsBase" />

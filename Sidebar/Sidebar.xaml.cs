@@ -574,6 +574,9 @@ namespace Sidebar
 			}
 			if (tile == null) return;
 			tileOverflowList.Remove (tile);
+			TimeoutExtensions.SetTimeout (this, () => {
+				TileControl_SizeChanged (this, null);
+			}, 10);
 		}
 		public void EnsureTileRemoveFromOverflow (TileControl tc) => EnsureTileRemoveFromOverflow (tc?.UserModelId);
 		#endregion
