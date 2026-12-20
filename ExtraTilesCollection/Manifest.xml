@@ -29,5 +29,11 @@
 				<Flyout FlyoutWidth="200" FlyoutHeight="300" FlyoutCanResize="false" />
 			</VisualElements>
 		</Application>
+		<Application Id="Sync" Executable="WindowsModern.ExtraTilesCollection.dll" EntryPoint="WindowsModern.Sync.Tile" HasFlyout="true" HasProperties="false">
+			<VisualElements DisplayName="TILE_SYNC_DISPNAME" Logo="Sync\SlateIcon.ico">
+				<Tile MinHeight="26" MaxHeight="300" DefaultHeight="30" CanPinBottom="true" Overflow="Hidden" />
+				<Flyout FlyoutWidth="312" FlyoutHeight="266" FlyoutCanResize="false" />
+			</VisualElements>
+		</Application>
   </Applications>
 </Manifest>

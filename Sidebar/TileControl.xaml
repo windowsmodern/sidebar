@@ -73,7 +73,15 @@
 					<Grid Name="TileContentControlContainer">
 						<Control Style="{DynamicResource TileContentBackground}"></Control>
 						<Grid Name="TileContentContainerControl" Style="{DynamicResource TileContentContainer}" SizeChanged="TileContentContainerControl_SizeChanged">
-							<Grid Name="TileContentContainer" SizeChanged="TileContentContainer_SizeChanged"></Grid>
+							<Grid Name="TileContentContainer" SizeChanged="TileContentContainer_SizeChanged">
+								<Grid.Resources>
+									<Style TargetType="TextBlock">
+										<Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
+										<Setter Property="Foreground" Value="{DynamicResource GlobalForegroundBrush}" />
+										<Setter Property="FontSize" Value="{DynamicResource GlobalFontSize}" />
+									</Style>
+								</Grid.Resources>
+							</Grid>
 						</Grid>
 						<Control Style="{DynamicResource TileContentHighlight}" IsHitTestVisible="False"></Control>
 					</Grid>

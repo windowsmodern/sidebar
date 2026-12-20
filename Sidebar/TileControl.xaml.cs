@@ -30,6 +30,7 @@ namespace Sidebar
 		public TileInstance Instance { get; private set; }
 		public TileApplicationStorage AppStorage { get; private set; }
 		public string UserModelId => AppStorage?.UserModelId;
+		public string TileDisplayName => AppStorage?.DisplayName;
 		#region Instance
 		private void SetInstance (TileInstance inst)
 		{
@@ -430,6 +431,9 @@ namespace Sidebar
 			var host = SidebarHost;
 			MenuItemMoveUp.IsEnabled = host?.CanMoveTileUp (this) == true;
 			MenuItemMoveDown.IsEnabled = host?.CanMoveTileDown (this) == true;
+			MenuItemProperties.Header = String.Format (App.ProgramFolder.StringResources.SuitableResource ("TILE_CONTEXTMENU_PROP"), TileDisplayName);
+			MenuItemRemove.Header = String.Format (App.ProgramFolder.StringResources.SuitableResource ("TILE_CONTEXTMENU_REMOVE"), TileDisplayName);
+			MenuItemRemoveFromOverflow.Header = String.Format (App.ProgramFolder.StringResources.SuitableResource ("TILE_CONTEXTMENU_REMOVEOVERFLOW"), TileDisplayName);
 			var source = ContextMenuSource;
 			ContextMenuSource = TileContextMenuSource.Normal;
 			ApplyContextMenuVisibilityForSource (source);

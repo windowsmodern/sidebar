@@ -340,6 +340,9 @@
 	</ItemsPanelTemplate>
 	
 	<!-- Program List -->
+	<Style x:Key="TileProgramListTileBackground" TargetType="Control">
+		<Setter Property="Visibility" Value="Collapsed"></Setter>
+	</Style>
 	<Style x:Key="TileIconItemWithTextForProgramListTile" TargetType="Button">
 		<Setter Property="HorizontalContentAlignment" Value="Stretch" />
 		<Setter Property="Height" Value="Auto" />

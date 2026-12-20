@@ -596,4 +596,41 @@ namespace Sidebar.Presentation
 		}
 		public object ConvertBack (object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 	}
+	public class ProgressClipConverter: IMultiValueConverter
+	{
+		private static readonly Lazy<ProgressClipConverter> _lazy = new Lazy<ProgressClipConverter> (() => new ProgressClipConverter (), LazyThreadSafetyMode.ExecutionAndPublication);
+		public static ProgressClipConverter Instance => _lazy.Value;
+		public object Convert (object [] values, Type targetType, object parameter, CultureInfo culture)
+		{
+			foreach (object v in values)
+			{
+				if (v == DependencyProperty.UnsetValue)
+				{
+					return Binding.DoNothing;
+				}
+			}
+			if (values.Length < 7)
+			{
+				return Binding.DoNothing;
+			}
+			double value = System.Convert.ToDouble (values [0]);
+			double min = System.Convert.ToDouble (values [1]);
+			double max = System.Convert.ToDouble (values [2]);
+			double width = System.Convert.ToDouble (values [3]);
+			double height = System.Convert.ToDouble (values [4]);
+			double left = System.Convert.ToDouble (values [5]);
+			double right = System.Convert.ToDouble (values [6]);
+			double fill = max > min ? (value - min) / (max - min) * width : 0;
+			double minX = Math.Min (left, width);
+			double maxX = Math.Max (minX, width - Math.Min (right, width));
+			double x = Math.Max (minX, Math.Min (maxX, fill));
+			bool isRight = string.Equals (parameter as string, "Right", StringComparison.OrdinalIgnoreCase);
+			Rect rect = isRight ? new Rect (x, 0, width - x, height) : new Rect (0, 0, x, height);
+			return new RectangleGeometry (rect);
+		}
+		public object [] ConvertBack (object value, Type [] targetTypes, object parameter, CultureInfo culture)
+		{
+			throw new NotSupportedException ();
+		}
+	}
 }

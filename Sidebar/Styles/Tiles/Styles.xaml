@@ -12,5 +12,6 @@
 		<ResourceDictionary Source="Notification.xaml"></ResourceDictionary>
 		<ResourceDictionary Source="StickyNote.xaml"></ResourceDictionary>
 		<ResourceDictionary Source="Basket.xaml"></ResourceDictionary>
+		<ResourceDictionary Source="Sync.xaml"></ResourceDictionary>
 	</ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

@@ -24,6 +24,7 @@
 		</DataTemplate>
 	</UserControl.Resources>
     <Grid>
+		<Control Style="{DynamicResource TileProgramListTileBackground}"></Control>
 		<ItemsControl
                       Name="ItemContainer"
                       ItemsSource="{Binding TrayIcons}"

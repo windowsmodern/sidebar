@@ -230,8 +230,100 @@
 		<lang name="zh-CN">清空篮</lang>
 		<lang name="en-US">Empty Basket</lang>
 	</resource>
-		<resource id="TILE_BASKET_REMOVE">
+	<resource id="TILE_BASKET_REMOVE">
 		<lang name="zh-CN">移除</lang>
 		<lang name="en-US">Remove</lang>
+	</resource>
+	<resource id="TILE_SYNC_DISPNAME">
+		<lang name="zh-CN">同步</lang>
+		<lang name="en-US">Sync</lang>
+	</resource>
+	<resource id="TILE_SYNC_TITLE">
+		<lang name="zh-CN">同步</lang>
+		<lang name="en-US">Synchronize</lang>
+	</resource>
+	<resource id="TILE_SYNC_SYNCALL">
+		<lang name="zh-CN">同步所有项</lang>
+		<lang name="en-US">Synchronize all</lang>
+	</resource>
+	<resource id="TILE_SYNC_STOPALL">
+		<lang name="zh-CN">停止同步所有项</lang>
+		<lang name="en-US">Stop all</lang>
+	</resource>
+	<resource id="TILE_SYNC_SYNCMGR">
+		<lang name="zh-CN">打开同步管理</lang>
+		<lang name="en-US">Open sync manager</lang>
+	</resource>
+	<resource id="TILE_SYNC_OPEN">
+		<lang name="zh-CN">打开</lang>
+		<lang name="en-US">Open</lang>
+	</resource>
+	<resource id="TILE_SYNC_EXPLORE">
+		<lang name="zh-CN">浏览</lang>
+		<lang name="en-US">Explore</lang>
+	</resource>
+	<resource id="TILE_SYNC_SYNCHRONIZE">
+		<lang name="zh-CN">同步</lang>
+		<lang name="en-US">Synchronize</lang>
+	</resource>
+	<resource id="TILE_SYNC_STOPSYNCHRONIZING">
+		<lang name="zh-CN">停止同步</lang>
+		<lang name="en-US">Stop Synchronizing</lang>
+	</resource>
+	<resource id="TILE_SYNC_STARTSYNCEVERY">
+		<lang name="zh-CN">开始同步所有项</lang>
+		<lang name="en-US">Start Synchronizing Everything</lang>
+	</resource>
+	<resource id="TILE_SYNC_STOPALLSYNC">
+		<lang name="zh-CN">停止任何同步</lang>
+		<lang name="en-US">Stop All Synchronization</lang>
+	</resource>
+	<resource id="TILE_SYNC_OPENSYNCMANAGER">
+		<lang name="zh-CN">打开同步管理</lang>
+		<lang name="en-US">Open Sync Manager</lang>
+	</resource>
+	<resource id="TILE_SYNC_START">
+		<lang name="zh-CN">开始</lang>
+		<lang name="en-US">Start</lang>
+	</resource>
+	<resource id="TILE_SYNC_STOP">
+		<lang name="zh-CN">停止</lang>
+		<lang name="en-US">Stop</lang>
+	</resource>
+	<resource id="TILE_SYNC_LASTSYNC">
+		<lang name="zh-CN">上次: {0}</lang>
+		<lang name="en-US">Last: {0}</lang>
+	</resource>
+	<resource id="TILE_SYNC_TIME_JUSTNOW">
+		<lang name="zh-CN">刚刚</lang>
+		<lang name="en-US">Just now</lang>
+	</resource>
+	<resource id="TILE_SYNC_TIME_MINUTE">
+		<lang name="zh-CN">{0} 分钟前</lang>
+		<lang name="en-US">{0} minute ago</lang>
+	</resource>
+	<resource id="TILE_SYNC_TIME_MINUTES">
+		<lang name="zh-CN">{0} 分钟前</lang>
+		<lang name="en-US">{0} minutes ago</lang>
+	</resource>
+	<resource id="TILE_SYNC_TIME_HOUR">
+		<lang name="zh-CN">{0} 小时前</lang>
+		<lang name="en-US">{0} hour ago</lang>
+	</resource>
+	<resource id="TILE_SYNC_TIME_HOURS">
+		<lang name="zh-CN">{0} 小时前</lang>
+		<lang name="en-US">{0} hours ago</lang>
+	</resource>
+	<resource id="TILE_SYNC_TIME_YESTERDAY">
+		<lang name="zh-CN">昨天</lang>
+		<lang name="en-US">Yesterday</lang>
+	</resource>
+	<resource id="TILE_SYNC_TIME_DAY">
+		<lang name="zh-CN">{0} 天前</lang>
+		<lang name="en-US">{0} day ago</lang>
+	</resource>
+	<resource id="TILE_SYNC_TIME_DAYS">
+		<lang name="zh-CN">{0} 天前</lang>
+		<lang name="en-US">{0} days ago</lang>
 	</resource>
 </resources>

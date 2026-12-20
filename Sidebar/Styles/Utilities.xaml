@@ -95,6 +95,8 @@
 	<x:Static x:Key="UtilCalendarModeToBooleanConverter" Member="pst:CalendarModeToBooleanConverter.Instance" />
 	<!-- 非0转换器：(Top!=0)=true，其他=false；无颜色值 -->
 	<x:Static x:Key="UtilNonZeroConverter" Member="pst:NonZeroConverter.Instance" />
+	<!-- 进度转换裁剪矩形转换器：将进度分析成需要裁剪、保留的部分，确保宽度不变的情况下实现视觉上的裁剪效果。 -->
+	<x:Static x:Key="UtilProgressClipConverter" Member="pst:ProgressClipConverter.Instance" />
 
 	<!-- 本地化字符串：侧边栏选项，带回退；值为当前语言文本，找不到时用 fallback -->
 	<pst:StringResourceExtension x:Key="UtilStringSidebarOptions" Key="SIDEBAR_OPTIONS" Fallback="Options" />
