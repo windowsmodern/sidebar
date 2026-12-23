@@ -222,6 +222,7 @@ namespace Sidebar
 			tc.SizeChanged -= TileControl_SizeChanged;
 			tc.SizeChanged += TileControl_SizeChanged;
 			tileCache [userModelId] = tc;
+			tc.Instance.Initialize ();
 			try
 			{
 				taskbarTopTiles?.Refresh ();

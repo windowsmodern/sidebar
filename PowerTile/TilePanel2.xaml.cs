@@ -28,6 +28,11 @@ namespace WindowsModern.PowerTile
 			_timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds (_random.Next (100, 500) * 0.01) };
 			_timer.Tick += Timer_Tick;
 		}
+		private void TilePowerTile_TextPanel_SizeChanged (object sender, SizeChangedEventArgs e)
+		{
+			if (_ptd == null || !e.WidthChanged) return;
+			_ptd.Refresh ();
+		}
 		private void UserControl_Loaded (object sender, RoutedEventArgs e)
 		{
 			InitAcLogoAnimation ();

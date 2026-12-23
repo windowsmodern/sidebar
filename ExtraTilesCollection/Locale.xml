@@ -326,4 +326,32 @@
 		<lang name="zh-CN">{0} 天前</lang>
 		<lang name="en-US">{0} days ago</lang>
 	</resource>
+	<resource id="TILE_PEOPLENEARBY_DISPNAME">
+		<lang name="zh-CN">附近的人</lang>
+		<lang name="en-US">People nearby</lang>
+	</resource>
+	<resource id="TILE_PEOPLENEARBY_STANDBY">
+		<lang name="zh-CN">已就绪</lang>
+		<lang name="en-US">Standby</lang>
+	</resource>
+	<resource id="TILE_PEOPLENEARBY_JOIN">
+		<lang name="zh-CN">加入附近的人</lang>
+		<lang name="en-US">Join people nearby</lang>
+	</resource>
+	<resource id="TILE_PEOPLENEARBY_LEAVE">
+		<lang name="zh-CN">离开附近的人</lang>
+		<lang name="en-US">Leave people nearby</lang>
+	</resource>
+	<resource id="TILE_PEOPLENEARBY_NEARBYCOUNT">
+		<lang name="zh-CN">附近有 {0} 人</lang>
+		<lang name="en-US">{0} people nearby</lang>
+	</resource>
+	<resource id="TILE_PEOPLENEARBY_SEEMEAS">
+		<lang name="zh-CN">别人眼中的我</lang>
+		<lang name="en-US">People see me as</lang>
+	</resource>
+	<resource id="TILE_PEOPLENEARBY_LOGINJOIN">
+		<lang name="zh-CN">登录后加入附近的人</lang>
+		<lang name="en-US">Join people nearby at login</lang>
+	</resource>
 </resources>

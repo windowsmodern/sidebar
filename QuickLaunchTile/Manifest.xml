@@ -13,7 +13,7 @@
   <Applications>
     <Application Id="App" Executable="WindowsModern.QuickLaunchTile.dll" EntryPoint="WindowsModern.QuickLaunchTile.Tile" HasFlyout="true" HasProperties="false">
       <VisualElements DisplayName="TILE_PROP_DISPNAME" Logo="Logo.png">
-        <Tile MinHeight="33" MaxHeight="120" DefaultHeight="32" CanPinBottom="true" Overflow="Scroll" />
+        <Tile MinHeight="33" MaxHeight="312" DefaultHeight="32" CanPinBottom="true" Overflow="Scroll" />
         <Flyout FlyoutWidth="147" FlyoutHeight="79" FlyoutCanResize="true" />
       </VisualElements>
     </Application>

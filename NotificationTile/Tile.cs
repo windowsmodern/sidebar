@@ -9,6 +9,8 @@ using System.Text;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using NotifyServer.Client;
 using Sidebar;
 
 namespace WindowsModern.NotificationHistoryTile
@@ -21,13 +23,19 @@ namespace WindowsModern.NotificationHistoryTile
 		private FlyoutPanel flyoutPanel = null;
 		private HashSet<Guid> displayedId = new HashSet<Guid> ();
 		private MenuItem itemGotoRules = new MenuItem ();
+		private const int RegisterTimeoutMilliseconds = 4000;
+		private DispatcherTimer registerTimer = new DispatcherTimer ();
+		private readonly NotifyServerPipeClient notifyServerClient = new NotifyServerPipeClient (NotifyServerPipeClient.DefaultPipeName, 150);
 		public override void OnInitialize ()
 		{
 			History = new NotificationHistory (UserRegion.FolderPath);
 			Client = new NotificationPipeClient ();
 			Client.NotificationReceived += Client_NotificationReceived;
 			Client.Start ();
-			SetNotificationServer ("-rreg");
+			SetNotificationServer ("-register-timeout " + RegisterTimeoutMilliseconds + " -add-ref -un-ref-exit");
+			registerTimer.Interval = TimeSpan.FromMilliseconds (3000);
+			registerTimer.Tick += RegisterTimer_Tick;
+			registerTimer.Start ();
 			Region?.StringResources?.CleanRedundantValues ();
 			tilePanel = new TilePanel ();
 			tilePanel.History = History;
@@ -41,6 +49,18 @@ namespace WindowsModern.NotificationHistoryTile
 			itemGotoRules.Header = Region.StringResources.SuitableResource ("TILE_FLYOUT_RULES");
 			itemGotoRules.Click += ItemGotoRules_Click;
 			ContextMenu = contextMenu;
+		}
+		private void RegisterTimer_Tick (object sender, EventArgs e)
+		{
+			try
+			{
+				// Renew the existing NotifyServer through its named pipe; each successful plain registration resets the same countdown.
+				notifyServerClient.RegisterWithTimeout (RegisterTimeoutMilliseconds, TimedRegistrationOptions.ExitOnTimeout);
+			}
+			catch (Exception)
+			{
+				// NotifyServer may still be starting or may already have exited. Keep the UI responsive and retry on the next tick.
+			}
 		}
 		private void ItemGotoRules_Click (object sender, System.Windows.RoutedEventArgs e)
 		{
@@ -157,12 +177,14 @@ namespace WindowsModern.NotificationHistoryTile
 		}
 		public override void OnDestroy ()
 		{
-			itemGotoRules.Click += ItemGotoRules_Click;
+			itemGotoRules.Click -= ItemGotoRules_Click;
 			tilePanel.History = null;
 			if (flyoutPanel != null) flyoutPanel.DataContext = null;
 			tilePanel.NotificationClicked -= TilePanel_NotificationClicked;
 			(tilePanel?.Parent as Panel)?.Children?.Clear ();
 			(flyoutPanel?.Parent as Panel)?.Children?.Clear ();
+			registerTimer.Tick -= RegisterTimer_Tick;
+			registerTimer.Stop ();
 			SetNotificationServer ("-ruregex");
 			Client?.Stop ();
 			Client?.Dispose ();

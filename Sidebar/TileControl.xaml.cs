@@ -81,7 +81,6 @@ namespace Sidebar
 			ctrl.SetAppStorage (tas);
 			var inst = new TileInstance (tas, ctrl.ContentContainer, isf);
 			ctrl.SetInstance (inst);
-			inst.Initialize ();
 			ctrl.DisplayName = tas.DisplayName;
 			ctrl.Icon = tas.LogoImage;
 			return ctrl;

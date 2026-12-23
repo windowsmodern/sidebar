@@ -68,7 +68,7 @@
     </Reference>
     <Reference Include="UIAutomationProvider" />
     <Reference Include="Win32.SyncCenter, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\Win32.SyncCenter.1.2.1\lib\net40\Win32.SyncCenter.dll</HintPath>
+      <HintPath>..\packages\Win32.SyncCenter.1.2.4\lib\net40\Win32.SyncCenter.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="WindowsBase" />
@@ -88,6 +88,26 @@
     <Compile Include="CallerMemberName.cs" />
     <Compile Include="FilePathCollections.cs" />
     <Compile Include="Basket\MultiSelectPanel.cs" />
+    <Compile Include="PeopleNearby\FlyoutPanel.xaml.cs">
+      <DependentUpon>FlyoutPanel.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="PeopleNearby\Model\BackendContracts.cs" />
+    <Compile Include="PeopleNearby\Model\DisplayNameRules.cs" />
+    <Compile Include="PeopleNearby\Model\LiteLanPresenceBackend.cs" />
+    <Compile Include="PeopleNearby\Model\NearbyPerson.cs" />
+    <Compile Include="PeopleNearby\Model\PeerCollabNative.cs" />
+    <Compile Include="PeopleNearby\Model\PeopleNearbyBackendKind.cs" />
+    <Compile Include="PeopleNearby\Model\PeopleNearbyEvents.cs" />
+    <Compile Include="PeopleNearby\Model\PeopleNearbyModel.cs" />
+    <Compile Include="PeopleNearby\Model\PeopleNearbyOptions.cs" />
+    <Compile Include="PeopleNearby\Model\VistaPeopleNearbyBackend.cs" />
+    <Compile Include="PeopleNearby\Tile.cs" />
+    <Compile Include="PeopleNearby\TilePanelForFlyout.xaml.cs">
+      <DependentUpon>TilePanelForFlyout.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="PeopleNearby\TilePanel.xaml.cs">
+      <DependentUpon>TilePanel.xaml</DependentUpon>
+    </Compile>
     <Compile Include="ProgramList\ProgramListWatcher.cs" />
     <Compile Include="ProgramList\ShellLinkCom.cs" />
     <Compile Include="ProgramList\Tile.cs" />
@@ -164,6 +184,18 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="PeopleNearby\FlyoutPanel.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="PeopleNearby\TilePanelForFlyout.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="PeopleNearby\TilePanel.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="ProgramList\FlyoutPanel.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -209,6 +241,9 @@
       <SubType>Designer</SubType>
     </Content>
     <Content Include="Manifest.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="PeopleNearby\Icon.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="ProgramList\ProgramList.png">

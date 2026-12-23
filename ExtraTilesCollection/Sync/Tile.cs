@@ -59,14 +59,20 @@ namespace WindowsModern.Sync
 		}
 		public override void Destroy ()
 		{
-			tileContextMenu.Items.Clear ();
-			itemStartAll.Click -= ItemStartAll_Click;
-			itemStopAll.Click -= ItemStopAll_Click;
-			itemMgr.Click -= ItemMgr_Click;
-			if (tilePanel != null) tilePanel.DataContext = null;
-			(tilePanel?.Parent as Panel)?.Children?.Clear ();
-			syncCenter?.Dispose ();
-			Instance = null;
+			try
+			{
+				tileContextMenu.Items.Clear ();
+				itemStartAll.Click -= ItemStartAll_Click;
+				itemStopAll.Click -= ItemStopAll_Click;
+				itemMgr.Click -= ItemMgr_Click;
+				if (tilePanel != null) tilePanel.DataContext = null;
+				(tilePanel?.Parent as Panel)?.Children?.Clear ();
+				syncCenter?.Dispose ();
+			}
+			finally
+			{
+				Instance = null;
+			}
 		}
 		public override void Flyout_Initialize (object sender, FlyoutAboutEventArgs e)
 		{
@@ -75,6 +81,7 @@ namespace WindowsModern.Sync
 			flyoutPanel.DataContext = syncCenter;
 			e.ClientArea.MinWidth = e.ClientArea.Width;
 			e.ClientArea.Width = double.NaN;
+			e.ClientArea.MaxWidth = 500;
 			e.Window.SizeToContent = System.Windows.SizeToContent.Width;
 			e.ClientArea.Children.Add (flyoutPanel);
 		}

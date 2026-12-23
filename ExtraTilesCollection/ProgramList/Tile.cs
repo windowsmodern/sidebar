@@ -23,13 +23,19 @@ namespace WindowsModern.ProgramList
 		}
 		public override void Destroy ()
 		{
-			(tilePanel?.Parent as Panel)?.Children?.Clear ();
-			flyoutPanel?.Dispose ();
-			tilePanel?.Dispose ();
-			watcher?.Stop ();
-			watcher?.Dispose ();
-			watcher = null;
-			Instance = null;
+			try
+			{
+				(tilePanel?.Parent as Panel)?.Children?.Clear ();
+				flyoutPanel?.Dispose ();
+				tilePanel?.Dispose ();
+				watcher?.Stop ();
+				watcher?.Dispose ();
+				watcher = null;
+			}
+			finally
+			{
+				Instance = null;
+			}
 		}
 		private IFlyoutToolMembers flyoutWindow = null;
 		public override void Flyout_Initialize (object sender, FlyoutAboutEventArgs e)

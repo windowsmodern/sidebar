@@ -19,19 +19,6 @@
 	<Style x:Key="TileClockFlyoutClockAlarmRegulatorPmHover" TargetType="Image">
 		<Setter Property="Source" Value="{DynamicResource TileClockFlyoutClockAlarmRegulatorPmHoverImage}" />
 	</Style>
-	<!--  People Nearby  -->
-	<ImageSource x:Key="TilePeopleNearbyOffImage">..\Images\People Nearby\PeopleNearbyOff.png</ImageSource>
-	<Style x:Key="TilePeopleNearbyOff" TargetType="Image">
-		<Setter Property="Source" Value="{DynamicResource TilePeopleNearbyOffImage}" />
-	</Style>
-	<ImageSource x:Key="TilePeopleNearbyOnImage">..\Images\People Nearby\PeopleNearbyOn.png</ImageSource>
-	<Style x:Key="TilePeopleNearbyOn" TargetType="Image">
-		<Setter Property="Source" Value="{DynamicResource TilePeopleNearbyOnImage}" />
-	</Style>
-	<ImageSource x:Key="TilePeopleNearbyOnImageLight">..\Images\People Nearby\PeopleNearbyOnLight.png</ImageSource>
-	<Style x:Key="TilePeopleNearbyOnLight" TargetType="Image">
-		<Setter Property="Source" Value="{DynamicResource TilePeopleNearbyOnImageLight}" />
-	</Style>
 	<!--  Button Image  -->
 	<ImageSource x:Key="TileIconItemHoverImage">..\Images\Others\IconItemHover.png</ImageSource>
 	<ImageSource x:Key="TileIconItemActiveImage">..\Images\Others\IconItemPress.png</ImageSource>

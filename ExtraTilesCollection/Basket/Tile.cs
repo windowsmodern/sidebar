@@ -39,24 +39,30 @@ namespace WindowsModern.Basket
 		}
 		public override void Destroy ()
 		{
-			if (_monitor != null)
+			try
 			{
-				_monitor.Changed -= OnMonitorChanged;
-				_monitor.Dispose ();
-				_monitor = null;
-			}
-			if (_emptyItem != null)
-			{
-				_emptyItem.Click -= OnEmptyItemClick;
-				_emptyItem = null;
-			}
+				if (_monitor != null)
+				{
+					_monitor.Changed -= OnMonitorChanged;
+					_monitor.Dispose ();
+					_monitor = null;
+				}
+				if (_emptyItem != null)
+				{
+					_emptyItem.Click -= OnEmptyItemClick;
+					_emptyItem = null;
+				}
 			(_tilePanel?.Parent as Panel)?.Children?.Clear ();
-			if (_vm != null)
-			{
-				_vm.Dispose ();
-				_vm = null;
+				if (_vm != null)
+				{
+					_vm.Dispose ();
+					_vm = null;
+				}
 			}
-			Instance = null;
+			finally
+			{
+				Instance = null;
+			}
 		}
 		public override void Flyout_Initialize (object sender, FlyoutAboutEventArgs e)
 		{

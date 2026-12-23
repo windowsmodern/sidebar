@@ -12,6 +12,11 @@ namespace WindowsModern.PowerTile
 			_texts = texts;
 			InvalidateMeasure ();
 		}
+		public void Refresh ()
+		{
+			// Re-run candidate selection from the longest text at the next layout pass.
+			InvalidateMeasure ();
+		}
 		protected override Size MeasureOverride (Size constraint)
 		{
 			if (_texts == null || _texts.Length == 0 || Child == null) return new Size (0, 0);
@@ -27,7 +32,7 @@ namespace WindowsModern.PowerTile
 					textBlock.Text = candidate;
 					textBlock.Measure (constraint);
 					_lastSize = textBlock.DesiredSize;
-					fits = _lastSize.Width <= constraint.Width;
+					fits = _lastSize.Width < constraint.Width;
 				}
 				index++;
 			}

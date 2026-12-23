@@ -83,11 +83,17 @@ namespace WindowsModern.StickyNote
 		}
 		public override void Destroy ()
 		{
-			(tilePanel?.Parent as Panel)?.Children?.Clear ();
-			contentScreenshotContainer.Close ();
-			TileConfig?.Dispose ();
-			TileConfig = null;
-			Instance = null;
+			try
+			{
+				(tilePanel?.Parent as Panel)?.Children?.Clear ();
+				contentScreenshotContainer.Close ();
+				TileConfig?.Dispose ();
+				TileConfig = null;
+			}
+			finally
+			{
+				Instance = null;
+			}
 		}
 		public override void Flyout_Initialize (object sender, FlyoutAboutEventArgs e)
 		{

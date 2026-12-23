@@ -39,7 +39,7 @@
 							</Border>
 						</Border>
 					</DockPanel>
-					<DockPanel x:Name="TilePowerTile_TextPanel" Style="{DynamicResource TilePowerTileTextPanel}">
+					<DockPanel x:Name="TilePowerTile_TextPanel" Style="{DynamicResource TilePowerTileTextPanel}" SizeChanged="TilePowerTile_TextPanel_SizeChanged">
 						<TextBlock x:Name="TilePowerTile_Numbers" Style="{DynamicResource TilePowerTileNumbersForFlyout}"/>
 					</DockPanel>
 				</DockPanel>

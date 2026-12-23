@@ -249,7 +249,9 @@ namespace WindowsModern.Sync
                     if (icon != null) break;
                 }
             }
-            ImageSource icon32 = ToImageSource(handler.Icon32);
+            // Prefer the largest available handler bitmap so WPF can downscale it
+            // cleanly at 32 DIP on high-DPI Windows 8.1/10 displays.
+            ImageSource icon32 = ToImageSource(handler.IconHighRes) ?? ToImageSource(handler.Icon32);
             if (icon == null && icon32 == null)
             {
                 try { icon = ToImageSource(IconUtil.GetFallbackBitmap(16)); }
