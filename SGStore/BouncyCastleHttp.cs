@@ -14,6 +14,8 @@ using System.Text;
 using System.Threading;
 using Org.BouncyCastle.Crypto.Tls;
 using Org.BouncyCastle.Security;
+using BcCertificate = Org.BouncyCastle.X509.X509Certificate;
+using BcCertificateParser = Org.BouncyCastle.X509.X509CertificateParser;
 
 namespace Sidebar
 {
@@ -30,7 +32,8 @@ namespace Sidebar
 			var roots = new List<X509Certificate2> ();
 			foreach (var name in new [] {
 				"Sidebar.Resources.isrg_root_yr.cer",
-				"Sidebar.Resources.isrg_root_x1.cer" })
+				"Sidebar.Resources.isrg_root_x1.cer",
+				"Sidebar.Resources.usertrust_ecc_root.cer" })
 			{
 				using (var stream = Assembly.GetExecutingAssembly ().GetManifestResourceStream (name))
 				{
@@ -239,6 +242,8 @@ namespace Sidebar
 			public override int [] GetCipherSuites ()
 			{
 				return new [] {
+					CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+					CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
 					CipherSuite.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
 					CipherSuite.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
 				};
@@ -275,6 +280,10 @@ namespace Sidebar
 				if (!HostMatches (leaf, host))
 					throw new TlsFatalAlert (AlertDescription.bad_certificate);
 
+				// .NET 4.0 X509Chain may not build modern ECDSA chains (especially on XP). Verify signatures
+				// and validity with BouncyCastle itself, terminating only at our embedded trust anchors.
+				if (ValidatePinnedCertificatePath (certificates)) return;
+
 				var chain = new X509Chain ();
 				try
 				{
@@ -293,9 +302,26 @@ namespace Sidebar
 						throw new TlsFatalAlert (AlertDescription.bad_certificate);
 
 					var last = chain.ChainElements [chain.ChainElements.Count - 1].Certificate;
-					if (PinnedRoots.Length > 0 &&
-						!PinnedRoots.Any (r => string.Equals (last.Thumbprint, r.Thumbprint, StringComparison.OrdinalIgnoreCase)))
-						throw new TlsFatalAlert (AlertDescription.bad_certificate);
+					bool pinned = PinnedRoots.Any (r => string.Equals (last.Thumbprint, r.Thumbprint, StringComparison.OrdinalIgnoreCase));
+					if (PinnedRoots.Length > 0 && !pinned)
+					{
+						// The pinned roots cover GitHub Pages/assets on XP. Other GitHub endpoints may use a
+						// publicly trusted RSA/ECDSA chain whose root is present in the OS store instead.
+						bool trustedByOs = false;
+						var strict = new X509Chain ();
+						try
+						{
+							strict.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+							foreach (var cert in certificates.Skip (1))
+							{
+								try { strict.ChainPolicy.ExtraStore.Add (cert); } catch { }
+							}
+							trustedByOs = strict.Build (leaf);
+						}
+						catch { }
+						finally { try { strict.Reset (); } catch { } }
+						if (!trustedByOs) throw new TlsFatalAlert (AlertDescription.bad_certificate);
+					}
 				}
 				finally
 				{
@@ -308,6 +334,66 @@ namespace Sidebar
 				return null;
 			}
 
+			private static bool ValidatePinnedCertificatePath (X509Certificate2 [] certificates)
+			{
+				try
+				{
+					if (certificates == null || certificates.Length == 0 || PinnedRoots.Length == 0) return false;
+					var parser = new BcCertificateParser ();
+					var chain = new List<BcCertificate> ();
+					foreach (var cert in certificates)
+					{
+						var parsed = parser.ReadCertificate (cert.RawData);
+						if (parsed != null) chain.Add (parsed);
+					}
+					if (chain.Count == 0) return false;
+					var anchors = new List<BcCertificate> ();
+					foreach (var root in PinnedRoots)
+					{
+						try
+						{
+							var parsed = parser.ReadCertificate (root.RawData);
+							if (parsed != null) anchors.Add (parsed);
+						}
+						catch { }
+					}
+					if (anchors.Count == 0) return false;
+					return VerifyCertificatePath (chain [0], chain, anchors.ToArray (), 0);
+				}
+				catch { return false; }
+			}
+
+			private static bool VerifyCertificatePath (BcCertificate certificate, IList<BcCertificate> serverChain, BcCertificate [] anchors, int depth)
+			{
+				if (certificate == null || depth > 12) return false;
+				DateTime now = DateTime.UtcNow;
+				if (now < certificate.NotBefore.ToUniversalTime () || now > certificate.NotAfter.ToUniversalTime ()) return false;
+
+				foreach (var anchor in anchors)
+				{
+					if (!certificate.IssuerDN.Equivalent (anchor.SubjectDN)) continue;
+					try
+					{
+						certificate.Verify (anchor.GetPublicKey ());
+						return true;
+					}
+					catch { }
+				}
+
+				foreach (var issuer in serverChain)
+				{
+					if (object.ReferenceEquals (issuer, certificate)) continue;
+					if (!certificate.IssuerDN.Equivalent (issuer.SubjectDN)) continue;
+					try
+					{
+						certificate.Verify (issuer.GetPublicKey ());
+					}
+					catch { continue; }
+					if (VerifyCertificatePath (issuer, serverChain, anchors, depth + 1)) return true;
+				}
+				return false;
+			}
+
 			private static bool HostMatches (X509Certificate2 certificate, string host)
 			{
 				// GetNameInfo(DnsName) 只返回 SAN 的第一项；GitHub 证书同时含
@@ -315,6 +401,23 @@ namespace Sidebar
 				var names = new List<string> ();
 				try { names.Add (certificate.GetNameInfo (X509NameType.DnsName, false)); } catch { }
 				try { names.Add (certificate.GetNameInfo (X509NameType.SimpleName, false)); } catch { }
+				// GetNameInfo may return only one DNS SAN. Read every dNSName from the certificate
+				// with BouncyCastle so multi-domain GitHub certificates match all of their hosts.
+				try
+				{
+					var parsed = new BcCertificateParser ().ReadCertificate (certificate.RawData);
+					var alternativeNames = parsed == null ? null : parsed.GetSubjectAlternativeNames ();
+					if (alternativeNames != null)
+					{
+						foreach (System.Collections.IList entry in alternativeNames)
+						{
+							if (entry == null || entry.Count < 2) continue;
+							if (entry [0] is int && (int) entry [0] == 2 && entry [1] is string)
+								names.Add ((string) entry [1]);
+						}
+					}
+				}
+				catch { }
 				string subject = certificate.Subject ?? "";
 				int cn = subject.IndexOf ("CN=", StringComparison.OrdinalIgnoreCase);
 				if (cn >= 0)

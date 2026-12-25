@@ -612,6 +612,7 @@ namespace Sidebar
 		internal void ExitDragMode () { IsInDragMode = false; }
 		#endregion
 		#region Flyout
+		public FlyoutWindow Flyout => flyoutWnd;
 		private FlyoutDoubleClickHelper _flyoutDoubleClickHelper;
 		private DispatcherTimer flyoutOpenTimer = new DispatcherTimer () {
 			Interval = TimeSpan.FromSeconds (0.1),
@@ -741,6 +742,7 @@ namespace Sidebar
 		}
 		#endregion
 		#region Properties Window
+		public TilePropertiesForm PropertiesWindow => propertiesWnd;
 		private TilePropertiesForm propertiesWnd = null;
 		private void OpenPropertiesWindow ()
 		{

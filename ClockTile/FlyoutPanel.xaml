@@ -10,7 +10,12 @@
 		<DockPanel LastChildFill="True">
 			<local:Calendar x:Name="DisplayCalendar" DockPanel.Dock="Right"></local:Calendar>
 			<StackPanel DockPanel.Dock="Left" Orientation="Vertical" VerticalAlignment="Top" HorizontalAlignment="Left">
-				<local:ClockControl x:Name="DisplayClock" Style="{DynamicResource TileClockFlyoutClock}"></local:ClockControl>
+				<Grid  Style="{DynamicResource TileClockFlyoutClock}">
+					<local:ClockControl x:Name="DisplayClock"></local:ClockControl>
+					<Canvas Name="RegulatorCanvas">
+						<Thumb Name="AlarmRegulator" Style="{DynamicResource TileClockFlyoutClockAlarmRegulatorAM}" Visibility="Collapsed"></Thumb>
+					</Canvas>
+				</Grid>
 				<local:ShortTimeText x:Name="DisplayShortTime" IsLarge="True" Style="{DynamicResource TileClockPanelShortTimeText}"></local:ShortTimeText>
 				<TextBlock Name="DisplayAlarm" Style="{DynamicResource TileClockPanelCommonTextFlyout}">
 					<Run Text="♫" />

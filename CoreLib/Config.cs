@@ -68,6 +68,8 @@ namespace Sidebar
 		private bool _isMinimum = false;
 		private bool _forceTransparency = false;
 		private bool _firstRun = true;
+		private bool _autoupdate = false;
+		private ulong _checkInterval = 7776000000;
 		public SidebarDirection Direction
 		{
 			get { return _direction; }
@@ -235,6 +237,24 @@ namespace Sidebar
 				_firstRun = value;
 				initConfig ["Settings"] ["FirstRun"] = value;
 				OnPropertyChanged (nameof (FirstRun));
+			}
+		}
+		public bool AutoCheckUpdate
+		{
+			get { return _autoupdate; }
+			set
+			{
+				initConfig ["Settings"] ["AutoUpdate"] = _autoupdate = value;
+				OnPropertyChanged (nameof (AutoCheckUpdate));
+			}
+		}
+		public ulong UpdateCheckInterval
+		{
+			get { return _checkInterval; }
+			set
+			{
+				initConfig ["Settings"] ["UpdateCheckInterval"] = _checkInterval = value;
+				OnPropertyChanged (nameof (UpdateCheckInterval));
 			}
 		}
 		#region Pinned Tiles
@@ -506,6 +526,8 @@ namespace Sidebar
 			_isMinimum = settings?.GetKey ("IsMinimum").ReadBool (false) ?? false;
 			_forceTransparency = settings?.GetKey ("ForceTransparency").ReadBool (false) ?? false;
 			_firstRun = settings?.GetKey ("FirstRun").ReadBool (true) ?? true;
+			_autoupdate = settings?.GetKey ("AutoUpdate").ReadBool (false) ?? false;
+			_checkInterval = settings?.GetKey ("UpdateCheckInterval").ReadULong (_checkInterval) ?? _checkInterval;
 		}
 		public SidebarConfig (InitConfig ini, XmlConfig xml)
 		{

@@ -70,6 +70,8 @@ namespace Sidebar
 				try
 				{
 					(tc.Value?.Parent as Panel)?.Children?.Remove (tc.Value);
+					try { tc.Value?.Flyout?.Close (); } catch { }
+					try { tc.Value?.PropertiesWindow?.Close (); } catch { }
 					tc.Value?.Instance?.Instance?.OnDestroy ();
 					tc.Value?.TileContext?.Dispose ();
 				}
@@ -686,6 +688,7 @@ namespace Sidebar
 							wnd.BalloonTipCloseClicked += closeclickhandler;
 							return true;
 						}
+						DetachUpdateBalloonHandlers ();
 						notifyIcon.ShowBalloonTip (
 							5000,
 							String.Format (
@@ -756,6 +759,7 @@ namespace Sidebar
 							wnd.BalloonTipCloseClicked += closeclickhandler;
 							return true;
 						}
+						DetachUpdateBalloonHandlers ();
 						notifyIcon.ShowBalloonTip (timeout, title, content, nin.Icon);
 						return true;
 					}
@@ -1093,6 +1097,27 @@ namespace Sidebar
 			MinimumSidebar ();
 		}
 		private ConfigWindow sidebarConfWnd = null;
+		internal void ShowUpdateSettings (bool startUpdate)
+		{
+			if (!Dispatcher.CheckAccess ())
+			{
+				Dispatcher.BeginInvoke (new Action (() => ShowUpdateSettings (startUpdate)));
+				return;
+			}
+			if (sidebarConfWnd != null)
+			{
+				if (sidebarConfWnd.WindowState == WindowState.Minimized) sidebarConfWnd.WindowState = WindowState.Normal;
+				sidebarConfWnd.ShowUpdateTab (startUpdate);
+				sidebarConfWnd.Activate ();
+			}
+			else
+			{
+				sidebarConfWnd = new ConfigWindow ();
+				sidebarConfWnd.Closed += SidebarConfWnd_Closed;
+				sidebarConfWnd.Show ();
+				sidebarConfWnd.ShowUpdateTab (startUpdate);
+			}
+		}
 		private void MenuItemProperties_Click (object sender, RoutedEventArgs e)
 		{
 			if (sidebarConfWnd != null) sidebarConfWnd.Activate ();
@@ -1521,6 +1546,10 @@ namespace Sidebar
 		#region Notify Icon
 		private NotifyIcon notifyIcon = null;
 		private FormContextMenu trayMenu = null;
+		private EventHandler updateBalloonClickedHandler = null;
+		private EventHandler updateBalloonClosedHandler = null;
+		private string pendingUpdateBalloonTitle = null;
+		private string pendingUpdateBalloonContent = null;
 		private void InitNotifyIcon ()
 		{
 			trayMenu = new FormContextMenu ();
@@ -1547,6 +1576,82 @@ namespace Sidebar
 			notifyIcon.Visible = true;
 			notifyIcon.MouseDoubleClick += NotifyIcon_MouseDoubleClick;
 			notifyIcon.ContextMenu.Popup += TrayMenu_Popup;
+			// An automatic check may finish before the window has initialized its tray icon; deliver that notice now.
+			if (pendingUpdateBalloonContent != null)
+			{
+				string pendingTitle = pendingUpdateBalloonTitle;
+				string pendingContent = pendingUpdateBalloonContent;
+				pendingUpdateBalloonTitle = null;
+				pendingUpdateBalloonContent = null;
+				ShowUpdateAvailableNotification (pendingTitle, pendingContent);
+			}
+		}
+		/// <summary>
+		/// Shows the background update-available notice directly through this window's tray NotifyIcon.
+		/// Clicking the balloon opens Properties on the Update page; it never starts an update by itself.
+		/// </summary>
+		internal bool ShowUpdateAvailableNotification (string title, string content)
+		{
+			if (notifyIcon == null)
+			{
+				pendingUpdateBalloonTitle = title;
+				pendingUpdateBalloonContent = content;
+				return false;
+			}
+			try
+			{
+				DetachUpdateBalloonHandlers ();
+				EventHandler clicked = null;
+				EventHandler closed = null;
+				clicked = (sender, e) => {
+					notifyIcon.BalloonTipClicked -= clicked;
+					notifyIcon.BalloonTipClosed -= closed;
+					if (ReferenceEquals (updateBalloonClickedHandler, clicked))
+					{
+						updateBalloonClickedHandler = null;
+						updateBalloonClosedHandler = null;
+					}
+					try { ShowUpdateSettings (false); } catch { }
+				};
+				closed = (sender, e) => {
+					notifyIcon.BalloonTipClicked -= clicked;
+					notifyIcon.BalloonTipClosed -= closed;
+					if (ReferenceEquals (updateBalloonClosedHandler, closed))
+					{
+						updateBalloonClickedHandler = null;
+						updateBalloonClosedHandler = null;
+					}
+				};
+				updateBalloonClickedHandler = clicked;
+				updateBalloonClosedHandler = closed;
+				notifyIcon.BalloonTipClicked += clicked;
+				notifyIcon.BalloonTipClosed += closed;
+				// NotifyIcon balloons have fixed title/body capacities. Long localized warnings are clipped with an ellipsis
+				// instead of letting the shell cut them at an arbitrary character.
+				notifyIcon.ShowBalloonTip (30000, LimitBalloonText (title, 63), LimitBalloonText (content, 255), System.Windows.Forms.ToolTipIcon.Info);
+				return true;
+			}
+			catch
+			{
+				DetachUpdateBalloonHandlers ();
+				return false;
+			}
+		}
+		private void DetachUpdateBalloonHandlers ()
+		{
+			if (notifyIcon != null)
+			{
+				if (updateBalloonClickedHandler != null) notifyIcon.BalloonTipClicked -= updateBalloonClickedHandler;
+				if (updateBalloonClosedHandler != null) notifyIcon.BalloonTipClosed -= updateBalloonClosedHandler;
+			}
+			updateBalloonClickedHandler = null;
+			updateBalloonClosedHandler = null;
+		}
+		private static string LimitBalloonText (string text, int maxLength)
+		{
+			if (string.IsNullOrEmpty (text)) return " ";
+			if (text.Length <= maxLength) return text;
+			return text.Substring (0, maxLength - 1).TrimEnd () + "…";
 		}
 		private void TrayMenu_Popup (object sender, EventArgs e)
 		{
@@ -1732,6 +1837,10 @@ namespace Sidebar
 			PreviewTouchMove += TileDragDrop_PreviewTouchMove;
 			PreviewTouchUp += TileDragDrop_PreviewTouchUp;
 			PreviewKeyDown += TileDragDrop_PreviewKeyDown;
+			Deactivated += TileDragDrop_HostDeactivated;
+			LostMouseCapture += TileDragDrop_LostCapture;
+			LostStylusCapture += TileDragDrop_LostStylusCapture;
+			LostTouchCapture += TileDragDrop_LostTouchCapture;
 		}
 		/// <summary>卸载磁贴拖拽重排。</summary>
 		private void DestroyTileDragDrop ()
@@ -1745,6 +1854,10 @@ namespace Sidebar
 			PreviewTouchMove -= TileDragDrop_PreviewTouchMove;
 			PreviewTouchUp -= TileDragDrop_PreviewTouchUp;
 			PreviewKeyDown -= TileDragDrop_PreviewKeyDown;
+			Deactivated -= TileDragDrop_HostDeactivated;
+			LostMouseCapture -= TileDragDrop_LostCapture;
+			LostStylusCapture -= TileDragDrop_LostStylusCapture;
+			LostTouchCapture -= TileDragDrop_LostTouchCapture;
 			_tileDragManager = null;
 		}
 		private void TileDragDrop_PreviewMouseMove (object sender, MouseEventArgs e)
@@ -1778,6 +1891,22 @@ namespace Sidebar
 				_tileDragManager.Cancel ();
 				e.Handled = true;
 			}
+		}
+		private void TileDragDrop_HostDeactivated (object sender, EventArgs e)
+		{
+			if (_tileDragManager != null && IsTileDragging) _tileDragManager.OnHostDeactivated ();
+		}
+		private void TileDragDrop_LostCapture (object sender, MouseEventArgs e)
+		{
+			if (_tileDragManager != null && IsTileDragging) _tileDragManager.OnHostCaptureLost ();
+		}
+		private void TileDragDrop_LostStylusCapture (object sender, StylusEventArgs e)
+		{
+			if (_tileDragManager != null && IsTileDragging) _tileDragManager.OnHostCaptureLost ();
+		}
+		private void TileDragDrop_LostTouchCapture (object sender, TouchEventArgs e)
+		{
+			if (_tileDragManager != null && IsTileDragging) _tileDragManager.OnHostCaptureLost ();
 		}
 		private bool _suppressTileRefresh;
 		/// <summary>把磁贴移动到指定面板的指定索引处；内部走 list.Move，由原有重建流程负责后续布局。</summary>

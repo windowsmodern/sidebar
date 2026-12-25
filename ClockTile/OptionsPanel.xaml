@@ -59,24 +59,30 @@
 							<RowDefinition Height="Auto"/>
 							<RowDefinition Height="Auto"/>
 							<RowDefinition Height="Auto"/>
+							<RowDefinition Height="Auto"/>
 						</Grid.RowDefinitions>
 						<Grid.ColumnDefinitions>
 							<ColumnDefinition Width="Auto"/>
 							<ColumnDefinition Width="*"/>
 						</Grid.ColumnDefinitions>
-						<TextBlock Grid.Row="0" Grid.ColumnSpan="2" 
-               Margin="0,0,0,5" Text="Time Zone" Name="LabelTimeZone"/>
-						<RadioButton Grid.Row="1" Grid.Column="0" 
-									 Margin="0,0,0,5" Name="RadioUseLocal"
-                 VerticalAlignment="Center" Content="Local"/>
-						<Button Grid.Row="1" Grid.Column="1"
-								Margin="0,0,0,5" Padding="5,4,5,4"
-								Name="OpenControlPanel"
-            HorizontalAlignment="Right" Content="Change time zone..." Click="OpenControlPanel_Click"/>
-						<RadioButton Grid.Row="2" Grid.ColumnSpan="2" 
-									 Name="UseCuston"
-									 Margin="0,0,0,5" Content="International"/>
+						<TextBlock Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,5" Text="Time Zone" Name="LabelTimeZone"/>
+						<RadioButton Grid.Row="1" Grid.Column="0" Margin="0,0,0,5" Name="RadioUseLocal" VerticalAlignment="Center" Content="Local"/>
+						<Button Grid.Row="1" Grid.Column="1" Margin="0,0,0,5" Padding="5,4,5,4" Name="OpenControlPanel" HorizontalAlignment="Right" Content="Change time zone..." Click="OpenControlPanel_Click"/>
+						<RadioButton Grid.Row="2" Grid.ColumnSpan="2" Name="UseCuston" Margin="0,0,0,5" Content="International"/>
 						<ComboBox Name="TimeZoneList" Grid.Row="3" Grid.ColumnSpan="2" Margin="0,5,0,0"/>
+						<Border Grid.Row="4" Grid.ColumnSpan="2" Width="202" Height="105" Margin="0,12,0,0" HorizontalAlignment="Left" Background="#FF14284B" BorderBrush="#FFA9A9A9" BorderThickness="1" ClipToBounds="True">
+							<Canvas Width="200" Height="103" ClipToBounds="True">
+								<Canvas x:Name="WorldMapStrip" Width="797.1304" Height="103">
+									<Canvas.RenderTransform>
+										<TranslateTransform x:Name="WorldMapTranslate" />
+									</Canvas.RenderTransform>
+									<Image Canvas.Left="-199.2826" Width="199.2826" Height="103" Stretch="Uniform" Source="{DynamicResource TileClockPropertiesClockInternationalImage}" />
+									<Image Canvas.Left="0" Width="199.2826" Height="103" Stretch="Uniform" Source="{DynamicResource TileClockPropertiesClockInternationalImage}" />
+									<Image Canvas.Left="199.2826" Width="199.2826" Height="103" Stretch="Uniform" Source="{DynamicResource TileClockPropertiesClockInternationalImage}" />
+									<Image Canvas.Left="398.5652" Width="199.2826" Height="103" Stretch="Uniform" Source="{DynamicResource TileClockPropertiesClockInternationalImage}" />
+								</Canvas>
+							</Canvas>
+						</Border>
 					</Grid>
 				</ScrollViewer>
 			</TabItem>

@@ -64,6 +64,7 @@
     <Compile Include="UIComponents\FoldOptionsButton.cs" />
     <Compile Include="Tile\Communication.cs" />
     <Compile Include="DescRes.cs" />
+    <Compile Include="Utilities\AppVersion.cs" />
     <Compile Include="Utilities\DWinMgr.cs" />
     <Compile Include="Common\HResult.cs" />
     <Compile Include="UIComponents\ImageButton.xaml.cs">

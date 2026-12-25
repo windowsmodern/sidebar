@@ -1,0 +1,124 @@
+Sidebar
+Copyright (c) 2026 Windows Modern.
+
+This project is licensed under the Microsoft Public License (MS-PL).
+The complete license text is in LICENSE and Licenses/MS-PL.txt.
+
+===============================================================================
+LongBar attribution
+===============================================================================
+
+This project contains portions of code and XAML derived from the LongBar
+project:
+
+    https://sourceforge.net/projects/longbar/
+
+LongBar is licensed under the Microsoft Public License (MS-PL).
+Original copyright belongs to the LongBar Project Group (2009-2010).
+The complete LongBar MS-PL text is retained in
+Licenses/LongBar-MS-PL.txt (and the historical LICENSE - LongBar file).
+
+The following files contain portions derived from LongBar and have been
+modified for Sidebar. The modifications include namespace and API changes,
+layout/theme-key updates, .NET Framework 4.0 compatibility changes, and
+integration with the current Sidebar code.
+
+  CoreLib/Shell.cs
+      Portions derived from LongBar/Core/General/Sidebar.cs.
+
+  Sidebar/Themes/Aero/Theme.xaml
+      Portions derived from LongBar/Themes/Aero.theme.xaml.
+
+  Sidebar/Themes/Halloween/Theme.xaml
+      Halloween theme adapted from the LongBar Halloween theme package
+      (LongBar/Themes/2.0/Halloween.zip). Theme.xaml has been updated for
+      the current Sidebar theme keys and control structure. The theme
+      metadata identifies the original publisher as "LongBar Project
+      Group".
+
+  Sidebar/Themes/Halloween/Images/
+      Pumpkin artwork included with the LongBar Halloween theme package.
+
+  SGStore/MainWindow.xaml
+  SGStore/MainWindow.xaml.cs
+      Portions derived from LongBar/Library.xaml and Library.xaml.cs.
+
+  OtherSDKs/LongBarTileLib/
+      LongBar TileLib compatibility SDK. Tile.cs and AssemblyInfo.cs are
+      adapted from LongBar/TileLib. The original LongBar copyright notice
+      is retained in Properties/AssemblyInfo.cs.
+
+  OtherSDKs/KSideBarTileSDK/
+      Karl's Sidebar tile SDK compatibility sources, adapted from
+      LongBar/KSideBarTileLib. The original LongBar copyright notice is
+      retained in Properties/AssemblyInfo.cs.
+
+The LongBar name and logo are trademarks or identifiers of the original
+LongBar project. The MS-PL does not grant trademark rights, and this project
+does not claim endorsement by or affiliation with the LongBar project. The
+LongBar application icon has been removed from the LongBarTileLib build.
+
+===============================================================================
+Third-party components
+===============================================================================
+
+Cauldron / Capgemini.Cauldron.Win32.UserInformation (UserTile):
+    MIT License. See UserTile/LICENSE - Cauldron and UserTile/NOTICE.
+
+Gcds-Halloween-Jack-o-lantern.ico (Sidebar/Themes/Halloween):
+    "Jack o lantern" icon by GoldCoastDesignStudio, from the
+    "Halloween Flat Icons" pack on IconArchive. Downloaded separately
+    from IconArchive; it is not part of the LongBar theme package.
+    Source:
+    https://iconarchive.com/show/halloween-icons-by-gcds/jack-o-lantern-icon.html
+    License: CC0 1.0 Universal (public domain dedication); freeware,
+    commercial use allowed.
+    https://creativecommons.org/publicdomain/zero/1.0/
+
+Mkho-Christmas-Snow-flake.ico (Sidebar/Themes/WindowsModern.SnowFall):
+    "Snow-flake" icon by MKho, from the "Christmas Icons" pack on
+    IconArchive. Used as the Snowfall theme logo.
+    Source:
+    https://iconarchive.com/show/christmas-icons-by-mkho/Snow-flake-icon.html
+    License: "Free for personal desktop use only. Commercial usage:
+    Not allowed." (IconArchive pack readme:
+    https://iconarchive.com/icons/mkho/christmas/Readme.txt)
+    This icon is NOT covered by the MS-PL. It may not be redistributed
+    as part of a public or commercial distribution of this project, and
+    it must be replaced with an original or license-compatible icon
+    before such distribution. The rest of the Snowfall theme is MS-PL.
+
+Portable.BouncyCastle 1.9.0 (SGStore):
+    Managed TLS and cryptography library by The Legion of the Bouncy
+    Castle Inc. Used by SGStore/BouncyCastleHttp.cs to provide TLS 1.2
+    on Windows XP and .NET Framework 4.0, where SChannel does not
+    support TLS 1.2. The library is consumed as the NuGet package
+    Portable.BouncyCastle 1.9.0 and is referenced as
+    BouncyCastle.Crypto.dll.
+    License: Bouncy Castle Licence (MIT-style).
+    Full text: SGStore/Lib/BouncyCastle.LICENSE.txt
+    Project: https://www.bouncycastle.org/
+    Package: https://www.nuget.org/packages/Portable.BouncyCastle/1.9.0
+
+SGStore/Resources/isrg_root_x1.cer
+SGStore/Resources/isrg_root_yr.cer:
+    Public ISRG certificates embedded as trust anchors for SGStore's
+    pinned TLS connections. The files are certificate data, not project
+    code. ISRG Root X1 is a public root CA certificate; ISRG Root YR is
+    an ISRG certificate chained to ISRG Root X1.
+
+NuGet packages used by the solution (including AvalonEdit, Newtonsoft.Json,
+HtmlAgilityPack, SharpZipLib, and others):
+    These packages retain their own licenses and notices. See the license
+    and package metadata under packages/ for the exact terms. They are
+    dependencies and are not part of the LongBar-derived code listed above.
+
+===============================================================================
+License retention
+===============================================================================
+
+All copyright, patent, trademark, and attribution notices that were present
+in the LongBar source are retained. If this project is distributed in source
+form, it is distributed under the MS-PL with a complete copy of the license.
+If distributed in compiled form, it is distributed under a license that
+complies with the MS-PL.

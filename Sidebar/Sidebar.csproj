@@ -53,6 +53,18 @@
       <HintPath>..\packages\Portable.BouncyCastle.1.9.0\lib\net40\BouncyCastle.Crypto.dll</HintPath>
       <Private>True</Private>
     </Reference>
+    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <HintPath>..\packages\Newtonsoft.Json.13.0.4\lib\net40\Newtonsoft.Json.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Markdig, Version=0.18.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\Markdig.0.18.0\lib\net40\Markdig.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Markdig.Wpf, Version=0.3.1.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\Markdig.Wpf.0.3.1\lib\net40\Markdig.Wpf.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="Microsoft.VisualBasic" />
     <Reference Include="Microsoft.WindowsAPICodePack, Version=1.1.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
       <HintPath>..\packages\WindowsAPICodePack.1.1.0\lib\Microsoft.WindowsAPICodePack.dll</HintPath>
@@ -162,6 +174,10 @@
     <Compile Include="TilePropertiesForm.xaml.cs">
       <DependentUpon>TilePropertiesForm.xaml</DependentUpon>
     </Compile>
+    <Compile Include="UpdateHelper.cs" />
+    <Compile Include="..\SGStore\BouncyCastleHttp.cs">
+      <Link>BouncyCastleHttp.cs</Link>
+    </Compile>
     <Compile Include="WinForm.cs" />
     <Content Include="Images\Basket\ButtonNormal.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -176,6 +192,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Images\Basket\RemoveItemCannot.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Images\Clock\INMask.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Images\Clock\International.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Images\People Nearby\IconDisabled.png">
@@ -400,6 +422,15 @@
     <Content Include="Images\Sync\Warn.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="Images\Options.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Licenses\EULA.en-US.html">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Licenses\EULA.zh-CN.html">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="Themes\Experience\Blank.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -446,6 +477,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="WPFToolkit.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="LICENSE">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="NOTICE">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <None Include="packages.config" />
@@ -667,6 +704,17 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <SubType>Designer</SubType>
     </Content>
+    <EmbeddedResource Include="..\SGStore\Resources\isrg_root_x1.cer">
+      <Link>Resources\isrg_root_x1.cer</Link>
+      <LogicalName>Sidebar.Resources.isrg_root_x1.cer</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\SGStore\Resources\isrg_root_yr.cer">
+      <Link>Resources\isrg_root_yr.cer</Link>
+      <LogicalName>Sidebar.Resources.isrg_root_yr.cer</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\usertrust_ecc_root.cer">
+      <LogicalName>Sidebar.Resources.usertrust_ecc_root.cer</LogicalName>
+    </EmbeddedResource>
     <Resource Include="Resources\Left.png" />
     <Resource Include="Resources\Right.png" />
     <Resource Include="Project2.ico" />

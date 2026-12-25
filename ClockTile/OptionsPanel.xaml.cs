@@ -9,6 +9,7 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using Sidebar;
@@ -31,6 +32,10 @@ namespace ClockTile
 			InitLocaleStrings ();
 			InitSelectDatas ();
 			InitSettingsValues ();
+			RadioUseLocal.Checked += TimeZoneMode_Checked;
+			UseCuston.Checked += TimeZoneMode_Checked;
+			TimeZoneList.SelectionChanged += TimeZoneList_SelectionChanged;
+			UpdateWorldMap (false);
 			mediaPlayer.MediaOpened += MediaPlayer_MediaOpened;
 			mediaPlayer.MediaEnded += MediaPlayer_MediaEnded;
 			mediaPlayer.MediaFailed += MediaPlayer_MediaFailed;
@@ -203,6 +208,9 @@ namespace ClockTile
 		}
 		public void Dispose ()
 		{
+			RadioUseLocal.Checked -= TimeZoneMode_Checked;
+			UseCuston.Checked -= TimeZoneMode_Checked;
+			TimeZoneList.SelectionChanged -= TimeZoneList_SelectionChanged;
 			foreach (var kv in clockLayouts)
 			{
 				(kv.Value?.Element?.Parent as Panel)?.Children?.Clear ();
@@ -214,6 +222,48 @@ namespace ClockTile
 		private void OpenControlPanel_Click (object sender, RoutedEventArgs e)
 		{
 			Process.Start ("timedate.cpl");
+		}
+		private TimeZoneInfo GetWorldMapTimeZone ()
+		{
+			if (!(UseCuston.IsChecked ?? false)) return TimeZoneInfo.Local;
+			var selected = TimeZoneList.SelectedValue as TimeZoneInfo ?? TimeZoneList.SelectedItem as TimeZoneInfo;
+			return selected ?? TimeZoneInfo.Local;
+		}
+		private void TimeZoneMode_Checked (object sender, RoutedEventArgs e)
+		{
+			var radio = sender as RadioButton;
+			if (radio == null || !(radio.IsChecked ?? false)) return;
+			UpdateWorldMap (true);
+		}
+		private void TimeZoneList_SelectionChanged (object sender, SelectionChangedEventArgs e)
+		{
+			if (TimeZoneList.SelectedValue == null) return;
+			// Choosing an entry in the time zone list switches the clock to International, as in Longhorn Clock.
+			if (!(UseCuston.IsChecked ?? false))
+			{
+				UseCuston.IsChecked = true;
+				return;
+			}
+			UpdateWorldMap (true);
+		}
+		private void UpdateWorldMap (bool animate)
+		{
+			if (WorldMapTranslate == null) return;
+			// Longhorn pans a tiled 356x184 map: 0 min offset -> x=-117; every +4 min shifts one pixel left.
+			// The tiles are uniformly scaled to 199.2826x103 so the whole map height fits the 200x103 viewport, so scale the pan too.
+			const double mapScale = 103.0 / 184.0;
+			TimeZoneInfo zone = GetWorldMapTimeZone ();
+			double biasMinutes = zone.BaseUtcOffset.TotalMinutes;
+			double targetX = (178.0 - (295.0 + biasMinutes * 0.25)) * mapScale;
+			if (!animate || double.IsNaN (WorldMapTranslate.X))
+			{
+				WorldMapTranslate.BeginAnimation (TranslateTransform.XProperty, null);
+				WorldMapTranslate.X = targetX;
+				return;
+			}
+			var animation = new DoubleAnimation (WorldMapTranslate.X, targetX, new Duration (TimeSpan.FromMilliseconds (100)));
+			animation.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut };
+			WorldMapTranslate.BeginAnimation (TranslateTransform.XProperty, animation);
 		}
 	}
 }

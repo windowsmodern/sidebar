@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Manifest Version="2">
-  <Identity Name="WindowsModern.ExtraTileCollection" Publisher="CN=Whistler (Windows Modern)" Version="1.0.0.3" ProcessorArchitecture="Neutral" />
+  <Identity Name="WindowsModern.ExtraTileCollection" Publisher="CN=Whistler (Windows Modern)" Version="1.0.0.4" ProcessorArchitecture="Neutral" />
   <Properties>
     <DisplayName>PKG_NAME</DisplayName>
     <PublisherDisplayName>Windows Modern</PublisherDisplayName>

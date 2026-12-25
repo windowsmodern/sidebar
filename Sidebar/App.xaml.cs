@@ -254,6 +254,8 @@ namespace Sidebar
 			UpdateTheme ();
 			SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
 			SessionEnding += App_SessionEnding;
+			UpdateHelper.CleanupDownloadedUpdateCache ();
+			UpdateHelper.BeginAutoCheck ();
 			ReleaseLargeResourcesAsync ();
 		}
 		private void SystemEvents_UserPreferenceChanged (object sender, UserPreferenceChangedEventArgs e)

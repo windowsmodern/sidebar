@@ -38,8 +38,7 @@ namespace ClockTile
 			PropertiesClosed += OnPropertiesFormClosed;
 			Options.PropertyChanged += Options_PropertyChanged;
 			StartAlarmTimer ();
-			oneTimeAlarmTriggered = false;
-			lastDailyAlarmDate = DateTime.UtcNow.Date.AddDays (-1);                                         // 如果一次性闹钟时间已过且未触发，但 EnableAlarm 仍为 true，可立即触发（可选）
+			ResetAlarmState ();
 			Utilities.ReleaseLargeResourcesAsync ();
 		}
 		private void Options_PropertyChanged (object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -123,8 +122,7 @@ namespace ClockTile
 		#region AlarmPart
 		private DispatcherTimer alarmTimer;
 		private MediaPlayer alarmPlayer;
-		private DateTime lastDailyAlarmDate;
-		private bool oneTimeAlarmTriggered; 
+		private DateTime? nextAlarmUtc;
 		private bool isAlarmPlaying;
 		private int playCount;
 		private int targetPlayCount;
@@ -144,28 +142,38 @@ namespace ClockTile
 		{
 			alarmTimer?.Stop ();
 		}
+		private DateTime GetNextAlarmUtc (DateTime nowUtc)
+		{
+			// AlarmTime stores today's selected clock time as UTC. Only its time-of-day is reused:
+			// if that occurrence has already passed, the next occurrence is tomorrow.
+			TimeSpan alarmTimeOfDay = Options.AlarmTime.TimeOfDay;
+			DateTime candidateUtc = new DateTime (nowUtc.Year, nowUtc.Month, nowUtc.Day,
+				alarmTimeOfDay.Hours, alarmTimeOfDay.Minutes, alarmTimeOfDay.Seconds, DateTimeKind.Utc);
+			return candidateUtc > nowUtc ? candidateUtc : candidateUtc.AddDays (1);
+		}
 		private void AlarmTimer_Tick (object sender, EventArgs e)
 		{
 			if (Options == null) return;
 			if (!Options.EnableAlarm) return;
 			if (isAlarmPlaying) return;
 			DateTime nowUtc = DateTime.UtcNow;
+			if (!nextAlarmUtc.HasValue)
+				nextAlarmUtc = GetNextAlarmUtc (nowUtc);
+			if (nowUtc < nextAlarmUtc.Value) return;
+
 			if (Options.AlarmEveryDay)
 			{
-				if (lastDailyAlarmDate.Date < nowUtc.Date && nowUtc.TimeOfDay >= Options.AlarmTime.TimeOfDay)
-				{
-					TriggerAlarm ();
-					lastDailyAlarmDate = nowUtc.Date; 
-				}
+				// Skip the occurrence that just fired and schedule the next daily one.
+				DateTime following = nextAlarmUtc.Value.AddDays (1);
+				while (following <= nowUtc) following = following.AddDays (1);
+				nextAlarmUtc = following;
+				TriggerAlarm ();
 			}
 			else
 			{
-				if (!oneTimeAlarmTriggered && nowUtc >= Options.AlarmTime)
-				{
-					TriggerAlarm ();
-					oneTimeAlarmTriggered = true;
-					Options.EnableAlarm = false; 
-				}
+				nextAlarmUtc = null;
+				TriggerAlarm ();
+				Options.EnableAlarm = false;
 			}
 		}
 		private void TriggerAlarm ()
@@ -252,9 +260,8 @@ namespace ClockTile
 		}
 		private void ResetAlarmState ()
 		{
-			oneTimeAlarmTriggered = false;
-			lastDailyAlarmDate = DateTime.MinValue;
 			_hasNotifiedForCurrentAlarm = false;
+			nextAlarmUtc = Options != null && Options.EnableAlarm ? GetNextAlarmUtc (DateTime.UtcNow) : (DateTime?)null;
 		}
 		#endregion
 		private bool PushNotification (int timeout, string text, string title = null, System.Windows.Forms.ToolTipIcon icon = System.Windows.Forms.ToolTipIcon.None)

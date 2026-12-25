@@ -817,4 +817,49 @@
 		<Setter Property="Width" Value="48" />
 		<Setter Property="Height" Value="48" />
 	</Style>
+	<!-- Clock:FlyoutAlarmChangeThumb -->
+	<ImageSource x:Key="TileClockFlyoutClockAlarmRegulatorImage">..\..\Images\Clock\AlarmNormal.png</ImageSource>
+	<ImageSource x:Key="TileClockFlyoutClockAlarmRegulatorHoverImage">..\..\Images\Clock\AlarmHover.png</ImageSource>
+	<ImageSource x:Key="TileClockFlyoutClockAlarmRegulatorPmImage">..\..\Images\Clock\AlarmNormalPM.png</ImageSource>
+	<ImageSource x:Key="TileClockFlyoutClockAlarmRegulatorPmHoverImage">..\..\Images\Clock\AlarmHoverPM.png</ImageSource>
+	<Style x:Key="TileClockFlyoutClockAlarmRegulatorAM" TargetType="Thumb">
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Thumb">
+					<HackImage x:Name="DotImage" Source="{DynamicResource TileClockFlyoutClockAlarmRegulatorImage}" HackImageTransitions.Duration="0:0:0.15" />
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="DotImage" Property="HackImageTransitions.To" Value="{DynamicResource TileClockFlyoutClockAlarmRegulatorHoverImage}" />
+						</Trigger>
+						<Trigger Property="IsMouseOver" Value="False">
+							<Setter TargetName="DotImage" Property="HackImageTransitions.To" Value="{DynamicResource TileClockFlyoutClockAlarmRegulatorImage}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+		<Setter Property="Width" Value="13"></Setter>
+		<Setter Property="Height" Value="13"></Setter>
+	</Style>
+	<Style x:Key="TileClockFlyoutClockAlarmRegulatorPM" TargetType="Thumb">
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Thumb">
+					<HackImage x:Name="DotImage" Source="{DynamicResource TileClockFlyoutClockAlarmRegulatorPmImage}" HackImageTransitions.Duration="0:0:0.15" />
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="DotImage" Property="HackImageTransitions.To" Value="{DynamicResource TileClockFlyoutClockAlarmRegulatorPmHoverImage}" />
+						</Trigger>
+						<Trigger Property="IsMouseOver" Value="False">
+							<Setter TargetName="DotImage" Property="HackImageTransitions.To" Value="{DynamicResource TileClockFlyoutClockAlarmRegulatorPmImage}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+		<Setter Property="Width" Value="13"></Setter>
+		<Setter Property="Height" Value="13"></Setter>
+	</Style>
+	<ImageSource x:Key="TileClockPropertiesClockInternationalImage">..\..\Images\Clock\International.png</ImageSource>
+	<ImageSource x:Key="TileClockPropertiesClockInternationalMaskImage">..\..\Images\Clock\INMask.png</ImageSource>
 </ResourceDictionary>

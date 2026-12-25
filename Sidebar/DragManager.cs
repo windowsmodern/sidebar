@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -7,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace Sidebar
 {
@@ -46,6 +48,11 @@ namespace Sidebar
 		private bool _isDragging;
 		private bool _isPending;
 		private bool _isCompletingDrag;
+		private bool _isCanceling;
+		private const int VK_LBUTTON = 0x01;
+		private readonly DispatcherTimer _mouseButtonWatchdog;
+		[DllImport ("user32.dll")]
+		private static extern short GetAsyncKeyState (int vKey);
 		private TileDragDevice _device;
 		private StylusDevice _stylus;
 		private TouchDevice _touch;
@@ -60,6 +67,10 @@ namespace Sidebar
 			_host = host;
 			_reorder = host as ITileReorderHost;
 			if (_reorder == null) throw new InvalidOperationException ("SidebarWindow must implement ITileReorderHost.");
+			// Physical-button watchdog: catches a released mouse button even when the corresponding WPF up event was swallowed by the shell.
+			_mouseButtonWatchdog = new DispatcherTimer ();
+			_mouseButtonWatchdog.Interval = TimeSpan.FromMilliseconds (100);
+			_mouseButtonWatchdog.Tick += MouseButtonWatchdog_Tick;
 		}
 		/// <summary>鼠标左键按下时进入待拖状态。</summary>
 		public bool TryStartPending (TileControl source, MouseButtonEventArgs e)
@@ -110,12 +121,14 @@ namespace Sidebar
 		/// <summary>由 SidebarWindow 在 PreviewMouseMove 中调用。</summary>
 		public void OnMouseMove (MouseEventArgs e)
 		{
-			if (_isCompletingDrag) return;
+			if (_isCompletingDrag || _isCanceling) return;
 			if (!_isPending && !_isDragging) return;
 			if (_device != TileDragDevice.Mouse) return;
+			// Do not trust e.LeftButton alone here: after the shell (Start menu, task switcher, etc.) takes the mouse,
+			// WPF can keep delivering moves without delivering the matching button-up event. The physical state is authoritative.
+			if (!IsLeftMouseButtonDown ()) { Cancel (); return; }
 			if (!_isDragging)
 			{
-				if (e.LeftButton != MouseButtonState.Pressed) { Cancel (); return; }
 				Point p = e.GetPosition (_host);
 				if (!PassThreshold (p)) return;
 				BeginDrag (p);
@@ -129,15 +142,16 @@ namespace Sidebar
 		/// <summary>由 SidebarWindow 在 PreviewStylusMove 中调用。</summary>
 		public void OnStylusMove (StylusEventArgs e)
 		{
-			if (_isCompletingDrag) return;
+			if (_isCompletingDrag || _isCanceling) return;
 			if (!_isPending && !_isDragging) return;
 			if (_device != TileDragDevice.Stylus) return;
 			StylusDevice dev = e.StylusDevice;
 			if (dev == null) return;
 			if (dev.TabletDevice != null && dev.TabletDevice.Type == TabletDeviceType.Touch) return;
+			// A pen lifted outside our window may only produce an in-air move (or no move at all after interruption).
+			if (dev.InAir) { Cancel (); return; }
 			if (!_isDragging)
 			{
-				if (dev.InAir) { Cancel (); return; }
 				Point p = e.GetPosition (_host);
 				if (!PassThreshold (p)) return;
 				BeginDrag (p);
@@ -151,11 +165,12 @@ namespace Sidebar
 		/// <summary>由 SidebarWindow 在 PreviewTouchMove 中调用。</summary>
 		public void OnTouchMove (TouchEventArgs e)
 		{
-			if (_isCompletingDrag) return;
+			if (_isCompletingDrag || _isCanceling) return;
 			if (!_isPending && !_isDragging) return;
 			if (_device != TileDragDevice.Touch) return;
 			TouchDevice dev = e.TouchDevice;
 			if (dev == null || !ReferenceEquals (dev, _touch)) return;
+			if (!dev.IsActive) { Cancel (); return; }
 			if (!_isDragging)
 			{
 				Point p = e.GetTouchPoint (_host).Position;
@@ -200,21 +215,67 @@ namespace Sidebar
 		/// <summary>取消当前拖拽并恢复所有状态。</summary>
 		public void Cancel ()
 		{
+			if (_isCanceling || _isCompletingDrag) return;
 			if (!_isPending && !_isDragging) return;
-			if (_isDragging) RestoreSourcePosition ();
-			RestoreAllSplitters ();
-			CloseWindow ();
-			_source?.ExitDragState ();
-			ReleaseCapture ();
-			for (int i = 0; i < _dragModeMembers.Count; i++) { TileControl tc = _dragModeMembers [i]; if (tc != null) tc.ExitDragMode (); }
-			_dragModeMembers.Clear ();
-			_source = null;
-			_panel = null;
-			_indexDrag = -1;
-			_indexDrop = -1;
-			_isDragging = false;
-			_isPending = false;
-			_isCompletingDrag = false;
+			_isCanceling = true;
+			try
+			{
+				StopMouseButtonWatchdog ();
+				if (_isDragging) RestoreSourcePosition ();
+				RestoreAllSplitters ();
+				CloseWindow ();
+				_source?.ExitDragState ();
+				ReleaseCapture ();
+				for (int i = 0; i < _dragModeMembers.Count; i++) { TileControl tc = _dragModeMembers [i]; if (tc != null) tc.ExitDragMode (); }
+				_dragModeMembers.Clear ();
+				_source = null;
+				_panel = null;
+				_indexDrag = -1;
+				_indexDrop = -1;
+				_isDragging = false;
+				_isPending = false;
+				_isCompletingDrag = false;
+			}
+			finally { _isCanceling = false; }
+		}
+		/// <summary>Called by the host when its window is deactivated (Start menu, Alt+Tab, UAC, etc.).</summary>
+		public void OnHostDeactivated ()
+		{
+			if (_isCanceling || _isCompletingDrag) return;
+			// The owned floating drag window is normally shown without activation. If a platform activates it anyway,
+			// keep the drag alive while that window is active; its own Deactivated handler ends the drag once focus leaves us.
+			if (_window != null && _window.IsActive) return;
+			Cancel ();
+		}
+		/// <summary>Called when mouse/stylus/touch capture is taken away by another window or shell UI.</summary>
+		public void OnHostCaptureLost ()
+		{
+			if (_isCanceling || _isCompletingDrag) return;
+			if (_isPending || _isDragging) Cancel ();
+		}
+		private void DragWindow_Deactivated (object sender, EventArgs e)
+		{
+			if (_isCanceling || _isCompletingDrag) return;
+			if (_isPending || _isDragging) Cancel ();
+		}
+		private void MouseButtonWatchdog_Tick (object sender, EventArgs e)
+		{
+			if (!_isDragging || _isCompletingDrag || _isCanceling)
+			{
+				StopMouseButtonWatchdog ();
+				return;
+			}
+			if (_device != TileDragDevice.Mouse) return;
+			if (!IsLeftMouseButtonDown ()) Cancel ();
+		}
+		private void StopMouseButtonWatchdog ()
+		{
+			if (_mouseButtonWatchdog != null) _mouseButtonWatchdog.Stop ();
+		}
+		private static bool IsLeftMouseButtonDown ()
+		{
+			try { return (GetAsyncKeyState (VK_LBUTTON) & 0x8000) != 0; }
+			catch { return Mouse.LeftButton == MouseButtonState.Pressed; }
 		}
 		private bool PassThreshold (Point p)
 		{
@@ -226,11 +287,18 @@ namespace Sidebar
 		{
 			if (_touch != null) { try { _touch.Capture (null); } catch { } _touch = null; }
 			if (_stylus != null) { try { _stylus.Capture (null); } catch { } _stylus = null; }
-			if (Mouse.Captured != null) Mouse.Capture (null);
+			// Only release capture that actually belongs to us; never disturb another element/window's capture.
+			if (ReferenceEquals (Mouse.Captured, _host)) Mouse.Capture (null);
 		}
 		private void CloseWindow ()
 		{
-			if (_window != null) { try { _window.Close (); } catch { } _window = null; }
+			if (_window != null)
+			{
+				DragWindow closing = _window;
+				_window = null;
+				try { closing.Deactivated -= DragWindow_Deactivated; } catch { }
+				try { closing.Close (); } catch { }
+			}
 		}
 		private void BeginDrag (Point currentInWindow)
 		{
@@ -264,8 +332,10 @@ namespace Sidebar
 				WindowStartupLocation = WindowStartupLocation.Manual,
 				ShowInTaskbar = false,
 				Topmost = true,
+				ShowActivated = false,
 				IsDragHost = true
 			};
+			_window.Deactivated += DragWindow_Deactivated;
 			Thickness cm = _window.ContentMargin;
 			_window.Width = _source.ActualWidth + cm.Left + cm.Right;
 			_window.Height = _source.ActualHeight + cm.Top + cm.Bottom;
@@ -293,6 +363,9 @@ namespace Sidebar
 			else
 			{
 				Mouse.Capture (_host, CaptureMode.Element);
+				// A drag must only exist while the left button is physically held. The timer also covers a lost up event
+				// with no further WPF input events reaching this window.
+				_mouseButtonWatchdog.Start ();
 			}
 			_dragModeMembers.Clear ();
 			foreach (UIElement child in _panel.Children) { TileControl tc = child as TileControl; if (tc == null) continue; tc.EnterDragMode (); _dragModeMembers.Add (tc); }
@@ -411,6 +484,7 @@ namespace Sidebar
 		}
 		private void CompleteDrag ()
 		{
+			StopMouseButtonWatchdog ();
 			if (_panel == null || _source == null)
 			{
 				FinishDragCleanup ();
@@ -530,6 +604,7 @@ namespace Sidebar
 		}
 		private void FinishDragCleanup ()
 		{
+			StopMouseButtonWatchdog ();
 			RestoreAllSplitters ();
 			CloseWindow ();
 			ReleaseCapture ();

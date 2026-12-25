@@ -2,23 +2,6 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:Sidebar">
 	<!--  Material  -->
-	<!--  Clock  -->
-	<ImageSource x:Key="TileClockFlyoutClockAlarmRegulatorImage">..\Images\Clock\AlarmNormal.png</ImageSource>
-	<ImageSource x:Key="TileClockFlyoutClockAlarmRegulatorHoverImage">..\Images\Clock\AlarmHover.png</ImageSource>
-	<ImageSource x:Key="TileClockFlyoutClockAlarmRegulatorPmImage">..\Images\Clock\AlarmNormalPM.png</ImageSource>
-	<ImageSource x:Key="TileClockFlyoutClockAlarmRegulatorPmHoverImage">..\Images\Clock\AlarmHoverPM.png</ImageSource>
-	<Style x:Key="TileClockFlyoutClockAlarmRegulator" TargetType="Image">
-		<Setter Property="Source" Value="{DynamicResource TileClockFlyoutClockAlarmRegulatorImage}" />
-	</Style>
-	<Style x:Key="TileClockFlyoutClockAlarmRegulatorHover" TargetType="Image">
-		<Setter Property="Source" Value="{DynamicResource TileClockFlyoutClockAlarmRegulatorHoverImage}" />
-	</Style>
-	<Style x:Key="TileClockFlyoutClockAlarmRegulatorPm" TargetType="Image">
-		<Setter Property="Source" Value="{DynamicResource TileClockFlyoutClockAlarmRegulatorPmImage}" />
-	</Style>
-	<Style x:Key="TileClockFlyoutClockAlarmRegulatorPmHover" TargetType="Image">
-		<Setter Property="Source" Value="{DynamicResource TileClockFlyoutClockAlarmRegulatorPmHoverImage}" />
-	</Style>
 	<!--  Button Image  -->
 	<ImageSource x:Key="TileIconItemHoverImage">..\Images\Others\IconItemHover.png</ImageSource>
 	<ImageSource x:Key="TileIconItemActiveImage">..\Images\Others\IconItemPress.png</ImageSource>
@@ -168,4 +151,7 @@
 			</Setter.Value>
 		</Setter>
 	</Style>
+	
+	<!-- Others -->
+	<ImageSource x:Key="PropertiesWindowIcon">..\Images\Options.ico</ImageSource>
 </ResourceDictionary>
