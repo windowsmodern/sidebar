@@ -23,6 +23,11 @@ This directory contains repository, build, and legacy-platform documentation for
 - [Theme development (English)](../Documents/theme_develop_en.docx)
 - [主题开发（中文）](../Documents/theme_develop_cn.docx)
 
+## Tile Recreation Progress List
+
+- [Tile Recreation Progress List (English)](Tile Recreation Progress List (English).md)
+- [磁贴复刻进度列表（中文）](Tile Recreation Progress List (Chinese).md)
+
 ## Licensing
 
 Third-party libraries, assets, and their licenses are listed in the repository-root [`NOTICE`](../NOTICE). The project itself is distributed under the Microsoft Public License (MS-PL); see [`LICENSE`](../LICENSE) and [`Licenses/MS-PL.txt`](../Licenses/MS-PL.txt).

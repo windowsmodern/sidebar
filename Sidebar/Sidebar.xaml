@@ -34,7 +34,7 @@
 	<Grid>
 		<Grid Name="SidebarView" Visibility="Visible" Loaded="SidebarView_Loaded" Style="{DynamicResource SidebarSidebarView}">
 			<Control Name="SidebarBackground" Style="{DynamicResource SidebarBackground}" />
-			<Grid>
+			<Grid Style="{DynamicResource SidebarContentContainer}">
 				<Button Name="TopOptionsButton" Click="TopOptionsButton_Click" Style="{DynamicResource SidebarOptionsTop}" Focusable="False"/>
 				<Control Name="TopOptionsSplitter" Style="{DynamicResource SidebarOptionsSplliter}" />
 				<DockPanel Name="TilesContainer" Style="{DynamicResource SidebarTilesRegion}">
