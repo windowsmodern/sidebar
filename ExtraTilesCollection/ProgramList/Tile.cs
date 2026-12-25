@@ -20,6 +20,8 @@ namespace WindowsModern.ProgramList
 			watcher.Start ();
 			tilePanel = new TilePanel ();
 			ContentArea.Children.Add (tilePanel);
+			Region?.StringResources?.CleanRedundantValues ();
+			Utilities.ReleaseLargeResourcesAsync ();
 		}
 		public override void Destroy ()
 		{

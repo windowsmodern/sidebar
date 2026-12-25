@@ -36,6 +36,8 @@ namespace WindowsModern.Basket
 			{
 				_vm.Add (file);
 			}
+			Region?.StringResources?.CleanRedundantValues ();
+			Utilities.ReleaseLargeResourcesAsync ();
 		}
 		public override void Destroy ()
 		{

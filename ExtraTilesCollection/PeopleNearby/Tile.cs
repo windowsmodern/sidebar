@@ -116,6 +116,8 @@ namespace WindowsModern.PeopleNearby
 			doJoinPeopleNearby = joinAtLogin;
 			if (doJoinPeopleNearby) nearbyModel.EnableNearbyAsync ();
 			else nearbyModel.DisableNearbyAsync ();
+			Region?.StringResources?.CleanRedundantValues ();
+			Utilities.ReleaseLargeResourcesAsync ();
 		}
 		private void NearbyModel_NearbyPeopleChanged (object sender, NearbyPeopleChangedEventArgs e)
 		{

@@ -68,6 +68,8 @@ namespace WindowsModern.StickyNote
 				}
 			}
 			ContentArea.Children.Add (tilePanel = new TilePanel ());
+			Region?.StringResources?.CleanRedundantValues ();
+			Utilities.ReleaseLargeResourcesAsync ();
 		}
 		private void ContentScreenshotContainer_Closed (object sender, EventArgs e)
 		{

@@ -25,6 +25,8 @@ namespace WindowsModern.Sync
 			tilePanel.DataContext = syncCenter;
 			ContentArea.Children.Add (tilePanel);
 			InitContextMenu ();
+			Region?.StringResources?.CleanRedundantValues ();
+			Utilities.ReleaseLargeResourcesAsync ();
 		}
 		public string GetStringValue (string resourceId)
 		{
