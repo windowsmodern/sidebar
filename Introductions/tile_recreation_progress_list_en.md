@@ -1,5 +1,7 @@
 # Tile Recreation Progress List
 
+[中文文档](tile_recreation_progress_list_cn.md)
+
 | Tile | Can be recreated? | Want to recreate? | Recreated? (A recreation does not necessarily mean an exact replica.) | Notes |
 | --- | :---: | :---: | :---: | --- |
 | Clock | ✓ | ✓ | ✓ | Not a complete replica; there are still minor differences. |

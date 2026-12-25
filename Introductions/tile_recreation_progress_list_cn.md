@@ -1,6 +1,6 @@
 # 磁贴复刻进度列表
 
-[English Document](Tile Recreation Progress List (English).md)
+[English Document](tile_recreation_progress_list_en.md)
 
 | 磁贴 | 可复刻 | 想复刻 | 已复刻（复刻不代表完全复刻） | 备注 |
 | --- | :---: | :---: | :---: | --- |

@@ -25,8 +25,8 @@ This directory contains repository, build, and legacy-platform documentation for
 
 ## Tile Recreation Progress List
 
-- [Tile Recreation Progress List (English)](Tile Recreation Progress List (English).md)
-- [磁贴复刻进度列表（中文）](Tile Recreation Progress List (Chinese).md)
+- [Tile Recreation Progress List (English)](tile_recreation_progress_list_en.md)
+- [磁贴复刻进度列表（中文）](tile_recreation_progress_list_cn.md)
 
 ## Licensing
 
