@@ -24,6 +24,7 @@ namespace WindowsModern.NotificationHistoryTile
 		private HashSet<Guid> displayedId = new HashSet<Guid> ();
 		private MenuItem itemGotoRules = new MenuItem ();
 		private const int RegisterTimeoutMilliseconds = 4000;
+		private const string StartupArguments = "-register-timeout 5000 -add-ref -un-ref-exit";
 		private DispatcherTimer registerTimer = new DispatcherTimer ();
 		private readonly NotifyServerPipeClient notifyServerClient = new NotifyServerPipeClient (NotifyServerPipeClient.DefaultPipeName, 150);
 		public override void OnInitialize ()
@@ -32,7 +33,7 @@ namespace WindowsModern.NotificationHistoryTile
 			Client = new NotificationPipeClient ();
 			Client.NotificationReceived += Client_NotificationReceived;
 			Client.Start ();
-			SetNotificationServer ("-register-timeout " + RegisterTimeoutMilliseconds + " -add-ref -un-ref-exit");
+			SetNotificationServer (StartupArguments);
 			registerTimer.Interval = TimeSpan.FromMilliseconds (3000);
 			registerTimer.Tick += RegisterTimer_Tick;
 			registerTimer.Start ();
@@ -54,13 +55,51 @@ namespace WindowsModern.NotificationHistoryTile
 		{
 			try
 			{
+				string serverPath = GetNotificationServerPath ();
+				// Renewal is pointless without the deployed server executable; never launch a missing binary.
+				if (string.IsNullOrEmpty (serverPath) || !File.Exists (serverPath)) return;
+				if (!IsNotificationServerProcessRunning (serverPath))
+				{
+					// The server crashed or was terminated: recreate it with the same initial registration used at tile startup.
+					// The startup arguments register it immediately; subsequent ticks resume normal timed renewal over the pipe.
+					SetNotificationServer (StartupArguments);
+					return;
+				}
 				// Renew the existing NotifyServer through its named pipe; each successful plain registration resets the same countdown.
 				notifyServerClient.RegisterWithTimeout (RegisterTimeoutMilliseconds, TimedRegistrationOptions.ExitOnTimeout);
 			}
 			catch (Exception)
 			{
-				// NotifyServer may still be starting or may already have exited. Keep the UI responsive and retry on the next tick.
+				// NotifyServer may still be starting or may just have exited. Keep the UI responsive and retry on the next tick.
 			}
+		}
+		private bool IsNotificationServerProcessRunning (string serverPath)
+		{
+			try
+			{
+				string expected = string.IsNullOrEmpty (serverPath) ? null : Path.GetFullPath (serverPath);
+				foreach (Process process in Process.GetProcessesByName ("NotifyServer"))
+				{
+					try
+					{
+						if (process.HasExited) continue;
+						try
+						{
+							string actual = Path.GetFullPath (process.MainModule.FileName);
+							if (expected != null && !string.Equals (actual, expected, StringComparison.OrdinalIgnoreCase)) continue;
+						}
+						catch
+						{
+							// If the executable path cannot be queried (for example access is temporarily denied), the process name is still evidence that it exists.
+						}
+						return true;
+					}
+					catch { }
+					finally { try { process.Dispose (); } catch { } }
+				}
+			}
+			catch { }
+			return false;
 		}
 		private void ItemGotoRules_Click (object sender, System.Windows.RoutedEventArgs e)
 		{
@@ -306,30 +345,39 @@ namespace WindowsModern.NotificationHistoryTile
 			}
 			return false;
 		}
+		private string GetNotificationServerPath ()
+		{
+			var folder = "Unknown";
+			var arch = ProcessorDetector.GetCurrentArchitecture ();
+			switch (arch)
+			{
+				case Sidebar.ProcessorArchitecture.ARM:
+					folder = "ARM"; break;
+				case Sidebar.ProcessorArchitecture.ARM64:
+				case Sidebar.ProcessorArchitecture.IA64:
+				case Sidebar.ProcessorArchitecture.Neutral:
+				case Sidebar.ProcessorArchitecture.Unknown:
+					break;
+				case Sidebar.ProcessorArchitecture.X64:
+					folder = "x64"; break;
+				case Sidebar.ProcessorArchitecture.X86:
+					folder = "x86"; break;
+			}
+			string root = Region == null ? null : Region.FolderPath;
+			if (string.IsNullOrWhiteSpace (root)) return null;
+			return Path.Combine (root, "NotificationServer", folder, "NotifyServer.exe");
+		}
 		public bool SetNotificationServer (string args)
 		{
 			try
 			{
-				var folder = "Unknown";
-				var arch = ProcessorDetector.GetCurrentArchitecture ();
-				switch (arch)
-				{
-					case Sidebar.ProcessorArchitecture.ARM:
-						folder = "ARM"; break;
-					case Sidebar.ProcessorArchitecture.ARM64:
-					case Sidebar.ProcessorArchitecture.IA64:
-					case Sidebar.ProcessorArchitecture.Neutral:
-					case Sidebar.ProcessorArchitecture.Unknown:
-						break;
-					case Sidebar.ProcessorArchitecture.X64:
-						folder = "x64"; break;
-					case Sidebar.ProcessorArchitecture.X86:
-						folder = "x86"; break;
-				}
-				var psi = new ProcessStartInfo (Path.Combine (Region.FolderPath, "NotificationServer", folder, "NotifyServer.exe"), args);
+				string serverPath = GetNotificationServerPath ();
+				if (string.IsNullOrEmpty (serverPath) || !File.Exists (serverPath)) return false;
+				var psi = new ProcessStartInfo (serverPath, args);
 				psi.WindowStyle = ProcessWindowStyle.Hidden;
 				psi.CreateNoWindow = true;
-				return Process.Start (psi) != null;
+				using (Process process = Process.Start (psi))
+					return process != null;
 			}
 			catch
 			{
