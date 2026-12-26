@@ -24,35 +24,39 @@ namespace WindowsModern.Basket
 		/// </summary>
 		protected override Size ArrangeOverride (Size finalSize)
 		{
-			int count = InternalChildren.Count;
-			if (count == 0)
+			int childCount = InternalChildren.Count;
+			if (childCount == 0)
 			{
 				return finalSize;
 			}
-			float num = count - 1;
-			float num2 = (float)(1.0 - (double)num / 6.0 * 0.3);
-			for (int i = 0; i < count; i++)
+			float maxDepthIndex = childCount - 1;
+			// 最前层（depthFromFront == 0）的缩放；层数越多，整体略微收缩以为后方层叠留出空间。
+			float frontLayerScale = (float)(1.0 - (double)maxDepthIndex / 6.0 * 0.3);
+			for (int childIndex = 0; childIndex < childCount; childIndex++)
 			{
-				UIElement child = InternalChildren [i];
-				int nIndex = count - 1 - i;
-				float num4 = (float)((double)num2 - (double)nIndex * 0.01);
-				double num5 = (count == 1) ? 0.0 : ((double)(float)(count - nIndex - 1) / (double)num);
-				float num6 = (float)num5;
-				float num7 = (float)Math.Sqrt (0.96);
-				float num8 = (float)Math.Sqrt (0.36);
-				double num9 = 0.6 * (double)num6 + 0.2;
-				double num10 = 1.0 - (double)num2;
-				float num11 = (float)(((double)(float)Math.Sqrt (Math.Max (0, 1.0 - num9 * num9)) - (double)num8) / ((double)num7 - (double)num8) * num10);
-				double elementScale = (double)num4;
-				double actualW = finalSize.Width * elementScale;
-				double actualH = finalSize.Height * elementScale;
-				double actualX = finalSize.Width * (double)(num6 * num10);
-				double bottomOffset = finalSize.Height * (double)num11;
-				double actualY = finalSize.Height - actualH - bottomOffset;
-				double opacity = 1.0 - (double)nIndex * 0.15;
-				child.Opacity = Math.Max (0.1, opacity);
-				child.Arrange (new Rect (actualX, actualY, actualW, actualH));
-				Panel.SetZIndex (child, count - nIndex);
+				UIElement child = InternalChildren [childIndex];
+				// 距最前层的深度：0 为最前层，childCount - 1 为最后层。
+				int depthFromFront = childCount - 1 - childIndex;
+				// 每深入一层缩小 1%。
+				float layerScale = (float)((double)frontLayerScale - (double)depthFromFront * 0.01);
+				// 沿层叠方向从 0（最后层）到 1（最前层）的归一化进度。
+				double normalizedStackProgress = (childCount == 1) ? 0.0 : ((double)(float)(childCount - depthFromFront - 1) / (double)maxDepthIndex);
+				float stackProgress = (float)normalizedStackProgress;
+				float maxArcY = (float)Math.Sqrt (0.96);
+				float minArcY = (float)Math.Sqrt (0.36);
+				// 将层叠进度映射到椭圆弧上的水平位置及相应的垂直位置。
+				double arcX = 0.6 * (double)stackProgress + 0.2;
+				double scaleCompression = 1.0 - (double)frontLayerScale;
+				float normalizedArcBottomInset = (float)(((double)(float)Math.Sqrt (Math.Max (0, 1.0 - arcX * arcX)) - (double)minArcY) / ((double)maxArcY - (double)minArcY) * scaleCompression);
+				double arrangedWidth = finalSize.Width * layerScale;
+				double arrangedHeight = finalSize.Height * layerScale;
+				double arrangedX = finalSize.Width * (double)(stackProgress * scaleCompression);
+				double arcBottomInset = finalSize.Height * (double)normalizedArcBottomInset;
+				double arrangedY = finalSize.Height - arrangedHeight - arcBottomInset;
+				double childOpacity = 1.0 - (double)depthFromFront * 0.15;
+				child.Opacity = Math.Max (0.1, childOpacity);
+				child.Arrange (new Rect (arrangedX, arrangedY, arrangedWidth, arrangedHeight));
+				Panel.SetZIndex (child, childCount - depthFromFront);
 			}
 			return finalSize;
 		}
