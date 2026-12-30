@@ -10,7 +10,9 @@
 
 ## Known Issues of Notification History Tile
 
-Since the Notification History Tile captures notifications using a rather hacky approach (see [https://github.com/windowsmodern/windows-notification-server](https://github.com/windowsmodern/windows-notification-server)), leftover `NotifyServer.exe` processes may remain running if the tile is not properly disposed, or if the sidebar with pinned notification history entries is not closed correctly. Such residual processes will keep intercepting notifications, which prevents notifications that should be shown by `explorer.exe` from appearing normally.
+~~Since the Notification History Tile captures notifications using a rather hacky approach (see [https://github.com/windowsmodern/windows-notification-server](https://github.com/windowsmodern/windows-notification-server)), leftover `NotifyServer.exe` processes may remain running if the tile is not properly disposed, or if the sidebar with pinned notification history entries is not closed correctly. Such residual processes will keep intercepting notifications, which prevents notifications that should be shown by `explorer.exe` from appearing normally.~~
+
+Mitigation measures are already in place for this issue.
 
 The simplest way to handle a lingering `NotifyServer.exe` process is to terminate it directly once it appears (note that this may cause `explorer.exe` to crash and restart). Alternatively, locate `NotifyServer.exe` in its directory and run this command line:
 
@@ -24,7 +26,7 @@ This shuts down NotifyServer cleanly, and it is exactly what happens when the No
 
 - Microsoft .NET Framework 4.0
 - Microsoft .NET Framework 3.0 (3.5 SP1)
-- Microsoft Visual C++ 2015 Redistributable
+- ~~Microsoft Visual C++ 2015 Redistributable~~
 
 ## Release
 
