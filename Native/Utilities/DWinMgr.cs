@@ -35,13 +35,13 @@ namespace Sidebar
 		}
 		#region Aero Peek
 		// 内部类：隔离不同版本的 P/Invoke 声明，避免重名二义性
-		// V4：Vista / 7 / 8 / 8.1 使用的四参数版本
+		// V4：Vista / Windows 7 使用的四参数版本
 		internal static class AeroPeekNativeV4
 		{
 			[DllImport ("dwmapi.dll", EntryPoint = "#113", SetLastError = true)]
 			internal static extern uint DwmpActivateLivePreview (uint activate, IntPtr hWnd, IntPtr topmostHwnd, uint peekType);
 		}
-		// V5：Windows 10+ 使用的五参数版本（末参数语义未知，传 UIntPtr.Zero）
+		// V5：Windows 8 及更高版本使用的五参数版本（末参数为可选的 16 字节结构指针，传零表示默认）
 		internal static class AeroPeekNativeV5
 		{
 			[DllImport ("dwmapi.dll", EntryPoint = "#113", SetLastError = true)]
@@ -77,14 +77,15 @@ namespace Sidebar
 			_aeroPeekSupported = true;
 			return true;
 		}
-		private static bool IsWindows10OrHigher => Environment.OSVersion.Version.Major >= 10;
+		// Windows 8 (NT 6.2) changed #113 from four arguments to five; this is independent of Windows 10.
+		private static bool UsesFiveArgumentSignature { get { System.Version v = Environment.OSVersion.Version; return v.Major > 6 || (v.Major == 6 && v.Minor >= 2); } }
 		public static bool ActivateLivePreview (IntPtr hwnd, IntPtr topmostHwnd)
 		{
 			if (!IsAeroPeekAvailable ()) return false;
 			if (hwnd == IntPtr.Zero) return false;
 			try
 			{
-				if (IsWindows10OrHigher)
+				if (UsesFiveArgumentSignature)
 				{
 					uint hr = AeroPeekNativeV5.DwmpActivateLivePreview (1, hwnd, topmostHwnd, 1, UIntPtr.Zero);
 					return hr == 0;
@@ -103,7 +104,7 @@ namespace Sidebar
 			if (hwnd == IntPtr.Zero) return false;
 			try
 			{
-				if (IsWindows10OrHigher)
+				if (UsesFiveArgumentSignature)
 				{
 					uint hr = AeroPeekNativeV5.DwmpActivateLivePreview (0, hwnd, topmostHwnd, 1, UIntPtr.Zero);
 					return hr == 0;

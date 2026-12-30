@@ -31,6 +31,21 @@ namespace WindowsModern.TrayTile.Utils
 		internal IntPtr Hwnd;
 		internal uint Uid;
 		internal uint CallbackMessage;
+		// Toolbar hit-test target captured by TrayIconWatcher. Shell-owned notification icons (network, volume, etc.)
+		// cannot be activated reliably through their NOTIFYICONDATA callback, but the native toolbar handles real mouse input.
+		internal IntPtr ToolbarHandle = IntPtr.Zero;
+		internal int ToolbarButtonIndex = -1;
+		internal NativeMethods.RECT ToolbarButtonRect;
+		internal bool IsShellOwned;
+		internal Action<TrayIconImpl> StaleOwnerDetected;
+		/// <summary>
+		/// True for a notification-area icon whose registering owner window no longer exists, e.g. its process crashed
+		/// without sending NIM_DELETE. Explorer removes such ghosts when the pointer reaches them; the tile mirrors that.
+		/// </summary>
+		internal bool IsOwnerWindowInvalid ()
+		{
+			return (_type == 0 || _type == 1) && Hwnd != IntPtr.Zero && !IsShellOwned && !NativeMethods.IsWindow (Hwnd);
+		}
 
 		public event PropertyChangedEventHandler PropertyChanged;
 
@@ -80,6 +95,13 @@ namespace WindowsModern.TrayTile.Utils
 		public TrayIconImpl (long key, IntPtr hwnd, uint uid, uint callbackMsg,
 							ImageSource icon, string tooltip, string className,
 							object data, byte type)
+			: this (key, hwnd, uid, callbackMsg, icon, tooltip, className, data, type, IntPtr.Zero, -1, new NativeMethods.RECT (), false)
+		{
+		}
+		public TrayIconImpl (long key, IntPtr hwnd, uint uid, uint callbackMsg,
+							ImageSource icon, string tooltip, string className,
+							object data, byte type, IntPtr toolbarHandle, int toolbarButtonIndex,
+							NativeMethods.RECT toolbarButtonRect, bool isShellOwned)
 		{
 			_key = key;
 			Hwnd = hwnd;
@@ -90,6 +112,30 @@ namespace WindowsModern.TrayTile.Utils
 			_className = className ?? "";
 			_data = data;
 			_type = type;
+			ToolbarHandle = toolbarHandle;
+			ToolbarButtonIndex = toolbarButtonIndex;
+			ToolbarButtonRect = toolbarButtonRect;
+			IsShellOwned = isShellOwned;
+		}
+		private bool HasToolbarTarget
+		{
+			get
+			{
+				return ToolbarHandle != IntPtr.Zero && ToolbarButtonIndex >= 0 &&
+					ToolbarButtonRect.right > ToolbarButtonRect.left && ToolbarButtonRect.bottom > ToolbarButtonRect.top;
+			}
+		}
+		/// <summary>Refreshes the toolbar geometry captured again by the watcher (icons can be reordered or resized).</summary>
+		internal void UpdateInvocationTarget (TrayIconImpl updated)
+		{
+			if (updated == null) return;
+			ToolbarHandle = updated.ToolbarHandle;
+			ToolbarButtonIndex = updated.ToolbarButtonIndex;
+			ToolbarButtonRect = updated.ToolbarButtonRect;
+			IsShellOwned = updated.IsShellOwned;
+			Hwnd = updated.Hwnd;
+			Uid = updated.Uid;
+			CallbackMessage = updated.CallbackMessage;
 		}
 
 		internal void Update (ImageSource icon, string tooltip, string className)
@@ -121,6 +167,50 @@ namespace WindowsModern.TrayTile.Utils
 				NativeMethods.PostMessage (Hwnd, (uint)msg, IntPtr.Zero, IntPtr.Zero);
 			}
 		}
+		/// <summary>
+		/// Explorer-owned icons in the Vista+ notification toolbar (network, volume and other built-in indicators)
+		/// are not ordinary third-party NOTIFYICONDATA entries: posting their extracted callback fields does nothing.
+		/// Their toolbar buttons still react to the same mouse messages produced by a physical click, so target the
+		/// button's client rectangle in the owning ToolbarWindow32 instead.
+		/// </summary>
+		private bool ShouldClickThroughToolbar
+		{
+			get { return HasToolbarTarget && (IsShellOwned || Hwnd == IntPtr.Zero || CallbackMessage == 0); }
+		}
+		private void PostToolbarMouse (uint message, int wParam)
+		{
+			PostToolbarMouse (message, wParam, (ToolbarButtonRect.left + ToolbarButtonRect.right) / 2, (ToolbarButtonRect.top + ToolbarButtonRect.bottom) / 2);
+		}
+		private void PostToolbarMouse (uint message, int wParam, int x, int y)
+		{
+			int lParam = unchecked ((int)((((uint)y & 0xFFFF) << 16) | ((uint)x & 0xFFFF)));
+			NativeMethods.PostMessage (ToolbarHandle, message, (IntPtr)wParam, (IntPtr)lParam);
+		}
+		private void SendToolbarLeftClick ()
+		{
+			// Down/up already carry the button coordinates. Do not prepend a synthetic WM_MOUSEMOVE: on Vista/Win7/
+			// Win8.1 that starts Explorer's hover tracking for system icons (Action Center balloons, hidden tray
+			// flyouts) in addition to the click, which makes flyouts flash or leaves hover popups that cannot dismiss.
+			PostToolbarMouse (WM_LBUTTONDOWN, MK_LBUTTON);
+			PostToolbarMouse (WM_LBUTTONUP, 0);
+		}
+		private void SendToolbarRightClick ()
+		{
+			PostToolbarMouse (WM_RBUTTONDOWN, MK_RBUTTON);
+			PostToolbarMouse (WM_RBUTTONUP, 0);
+		}
+		private void SendToolbarDoubleClick ()
+		{
+			PostToolbarMouse (WM_LBUTTONDBLCLK, MK_LBUTTON);
+			PostToolbarMouse (WM_LBUTTONUP, 0);
+		}
+		private const uint WM_LBUTTONDOWN = 0x0201;
+		private const uint WM_LBUTTONUP = 0x0202;
+		private const uint WM_LBUTTONDBLCLK = 0x0203;
+		private const uint WM_RBUTTONDOWN = 0x0204;
+		private const uint WM_RBUTTONUP = 0x0205;
+		private const int MK_LBUTTON = 0x0001;
+		private const int MK_RBUTTON = 0x0002;
 		private const int NIN_POPUPOPEN = 0x0406;  // WM_USER + 6
 		private const int NIN_POPUPCLOSE = 0x0407;  // WM_USER + 7
 		private const uint WM_MOUSEMOVE = 0x0200;
@@ -128,54 +218,73 @@ namespace WindowsModern.TrayTile.Utils
 
 		public void OnHover ()
 		{
-			return;
-			if (Hwnd == IntPtr.Zero) return;
-
-			if (IsTraditional)
+			if (IsOwnerWindowInvalid ())
 			{
-				// 传统托盘图标：按 NOTIFYICON_VERSION_4 发 NIN_POPUPOPEN
-				//   lParam = MAKELONG(uID, NIN_POPUPOPEN)
-				//   wParam = MAKELONG(x, y)，owner 一般不读，填 0
-				IntPtr lParam = (IntPtr)((NIN_POPUPOPEN << 16) | ((int)Uid & 0xFFFF));
-				NativeMethods.SendMessage (Hwnd, CallbackMessage, IntPtr.Zero, lParam);
+				var handler = StaleOwnerDetected;
+				StaleOwnerDetected = null;
+				if (handler != null)
+				{
+					try { handler (this); } catch { }
+				}
+				return;
 			}
-			else
+			// Never forge NIN_POPUPOPEN / mouse callbacks directly into third-party apps. Some clients (notably WeChat)
+			// interpret the raw callback according to their registered NOTIFYICON_VERSION and can crash when the synthetic
+			// fields do not match. Feed a mouse move to the owning notification toolbar instead; Explorer then emits the
+			// protocol each app actually registered (legacy hover/tooltip, or version-4 popup callbacks for IM clients).
+			// Keep the toolbar-native hover path on XP (network tooltip fills only while hovered) and for third-party
+			// notification icons on every version. IM clients such as WeChat, WeCom and QQ publish their own incoming
+			// message flyouts from hover/popup callbacks; without forwarded hover/leave those indicators only blink.
+			// Explorer-owned system indicators on Vista+ are excluded: synthetic hover on those opens their balloon or
+			// flyout independently of the real pointer, and Explorer's matching leave is then unreliable/sticky.
+			if (HasToolbarTarget && (Environment.OSVersion.Version.Major < 6 || !IsShellOwned))
 			{
-				// 新式按钮：模拟鼠标进入客户区
-				NativeMethods.SendMessage (Hwnd, WM_MOUSEMOVE, IntPtr.Zero, IntPtr.Zero);
+				PostToolbarMouse (WM_MOUSEMOVE, 0);
+				hoverSentToToolbar = true;
 			}
 		}
 
 		public void OnLeave ()
 		{
-			return;
-			if (Hwnd == IntPtr.Zero) return;
-
-			if (IsTraditional)
+			// Let Explorer close the hover session using its normal protocol. Do not send NIN_POPUPCLOSE straight to the app.
+			if (hoverSentToToolbar && HasToolbarTarget)
 			{
-				IntPtr lParam = (IntPtr)((NIN_POPUPCLOSE << 16) | ((int)Uid & 0xFFFF));
-				NativeMethods.SendMessage (Hwnd, CallbackMessage, IntPtr.Zero, lParam);
+				PostToolbarMouse (WM_MOUSEMOVE, 0, -1, -1);
+				NativeMethods.PostMessage (ToolbarHandle, WM_MOUSELEAVE, IntPtr.Zero, IntPtr.Zero);
 			}
-			else
-			{
-				NativeMethods.SendMessage (Hwnd, WM_MOUSELEAVE, IntPtr.Zero, IntPtr.Zero);
-			}
+			hoverSentToToolbar = false;
 		}
+		private bool hoverSentToToolbar;
 
 		public void OnClick ()
 		{
+			if (ShouldClickThroughToolbar)
+			{
+				SendToolbarLeftClick ();
+				return;
+			}
 			SendMouseMessage (0x0201); // WM_LBUTTONDOWN
 			SendMouseMessage (0x0202); // WM_LBUTTONUP
 		}
 
 		public void OnRightClick ()
 		{
+			if (ShouldClickThroughToolbar)
+			{
+				SendToolbarRightClick ();
+				return;
+			}
 			SendMouseMessage (0x0204); // WM_RBUTTONDOWN
 			SendMouseMessage (0x0205); // WM_RBUTTONUP
 		}
 
 		public void OnDoubleClick ()
 		{
+			if (ShouldClickThroughToolbar)
+			{
+				SendToolbarDoubleClick ();
+				return;
+			}
 			SendMouseMessage (0x0203); // WM_LBUTTONDBLCLK
 		}
 
@@ -198,6 +307,9 @@ namespace WindowsModern.TrayTile.Utils
 		private const byte TYPE_INPUT_INDICATOR = 5;
 
 		private readonly ObservableCollection<ITrayIcon> _icons = new ObservableCollection<ITrayIcon> ();
+		// Keys of ghost icons already dismissed by hover. Explorer may keep the raw tray button until its own validation;
+		// suppress it from subsequent polls so it does not reappear in the tile after we removed it.
+		private readonly HashSet<long> _dismissedGhostKeys = new HashSet<long> ();
 		private readonly Dispatcher _dispatcher;
 		private Timer _timer;
 		private readonly object _lock = new object ();
@@ -263,6 +375,12 @@ namespace WindowsModern.TrayTile.Utils
 				return;
 			}
 
+			// A raw key that has disappeared from the toolbar no longer needs suppression; a future icon may reuse it.
+			var rawKeys = new HashSet<long> ();
+			foreach (var raw in currentIcons) rawKeys.Add (raw.Key);
+			_dismissedGhostKeys.RemoveWhere (key => !rawKeys.Contains (key));
+			if (_dismissedGhostKeys.Count > 0) currentIcons.RemoveAll (ci => _dismissedGhostKeys.Contains (ci.Key));
+
 			var existing = new Dictionary<long, TrayIconImpl> ();
 			foreach (ITrayIcon item in _icons)
 			{
@@ -287,12 +405,26 @@ namespace WindowsModern.TrayTile.Utils
 				if (existing.TryGetValue (ci.Key, out old))
 				{
 					old.Update (ci.Icon, ci.ToolTip, ci.ClassName);
+					old.UpdateInvocationTarget (ci);
 				}
 				else
 				{
+					ci.StaleOwnerDetected = DismissGhostOnHover;
 					_icons.Add (ci);
 				}
 			}
+		}
+		/// <summary>Called on the UI thread from TrayIconImpl.OnHover when the icon's owner window is gone.</summary>
+		private void DismissGhostOnHover (TrayIconImpl icon)
+		{
+			if (icon == null) return;
+			if (_dispatcher != null && !_dispatcher.CheckAccess ())
+			{
+				_dispatcher.BeginInvoke ((Action)(() => DismissGhostOnHover (icon)));
+				return;
+			}
+			_dismissedGhostKeys.Add (icon.Key);
+			_icons.Remove (icon);
 		}
 
 		private static List<TrayIconImpl> GetAllTrayIcons ()
@@ -398,17 +530,22 @@ namespace WindowsModern.TrayTile.Utils
 					list.Add (hChild);
 			}
 
-			// Vista+ path (SysPager)
-			IntPtr hSysPager = NativeMethods.FindWindowEx (hTrayNotify, IntPtr.Zero, "SysPager", null);
-			if (hSysPager != IntPtr.Zero)
+			// Vista+ path (SysPager). Vista splits the notification area into multiple SysPager siblings:
+			// the first holds ordinary application icons, while later ones hold the built-in system controls
+			// (battery/power, network and volume). FindWindowEx previously fetched only the first SysPager, so those
+			// system icons never reached TrayTile. Walk every SysPager and every toolbar below it.
+			IntPtr hSysPager = IntPtr.Zero;
+			while (true)
 			{
-				hChild = IntPtr.Zero;
+				hSysPager = NativeMethods.FindWindowEx (hTrayNotify, hSysPager, "SysPager", null);
+				if (hSysPager == IntPtr.Zero) break;
+				IntPtr hToolbar = IntPtr.Zero;
 				while (true)
 				{
-					hChild = NativeMethods.FindWindowEx (hSysPager, hChild, "ToolbarWindow32", null);
-					if (hChild == IntPtr.Zero) break;
-					if (!list.Contains (hChild))
-						list.Add (hChild);
+					hToolbar = NativeMethods.FindWindowEx (hSysPager, hToolbar, "ToolbarWindow32", null);
+					if (hToolbar == IntPtr.Zero) break;
+					if (!list.Contains (hToolbar))
+						list.Add (hToolbar);
 				}
 			}
 
@@ -895,6 +1032,7 @@ namespace WindowsModern.TrayTile.Utils
 
 				var btnBuffer = stackalloc byte [tbbSize];
 				var trayDataBuffer = stackalloc byte [trayDataSize];
+				var rectBuffer = stackalloc byte [16];
 				var tipBuffer = new byte [4096];
 
 				for (int i = 0; i < count; i++)
@@ -975,10 +1113,33 @@ namespace WindowsModern.TrayTile.Utils
 							iconSource = GetProcessIcon (hwnd);
 						}
 					}
+					// Capture the button's hit rectangle in the toolbar. TB_GETITEMRECT, like TB_GETBUTTON, needs a
+					// buffer in the Explorer process, so reuse the remote allocation and copy the RECT back.
+					var buttonRect = new NativeMethods.RECT ();
+					bool hasButtonRect = false;
+					try
+					{
+						if (NativeMethods.SendMessage (hToolbar, NativeMethods.TB_GETITEMRECT, (IntPtr)i, remoteBuf) != IntPtr.Zero &&
+							NativeMethods.ReadProcessMemory (hProcess, remoteBuf, (IntPtr)rectBuffer, (UIntPtr)16, IntPtr.Zero))
+						{
+							buttonRect = (NativeMethods.RECT)Marshal.PtrToStructure ((IntPtr)rectBuffer, typeof (NativeMethods.RECT));
+							hasButtonRect = buttonRect.right > buttonRect.left && buttonRect.bottom > buttonRect.top;
+						}
+					}
+					catch { hasButtonRect = false; }
+					uint ownerPid = 0;
+					if (hwnd != IntPtr.Zero) NativeMethods.GetWindowThreadProcessId (hwnd, out ownerPid);
+					// Built-in notification icons live in Explorer's own process. Some are represented by synthetic
+					// entries without a normal owner/callback contract, so their callback fields cannot be posted.
+					// Only a valid owner in Explorer's own process is a built-in shell icon. A dead/zero owner is NOT shell-owned:
+					// it is either a synthetic shell button (handled by HasToolbarTarget) or a ghost left by an abnormal exit.
+					bool isShellOwned = hwnd != IntPtr.Zero && ownerPid != 0 && ownerPid == pid;
 					// 0/1 通知区域：图标可能暂时为 null（托盘图标闪烁），仍然加入列表
 					long key = ((long)(uint)hwnd.ToInt32 () << 32) | uid;
 					var impl = new TrayIconImpl (key, hwnd, uid, callbackMsg, iconSource,
-												tooltip, className, null, type);
+												tooltip, className, null, type,
+												hasButtonRect ? hToolbar : IntPtr.Zero, hasButtonRect ? i : -1,
+												buttonRect, isShellOwned);
 					list.Add (impl);
 				}
 			}
@@ -1021,9 +1182,14 @@ namespace WindowsModern.TrayTile.Utils
 			public const uint TB_BUTTONCOUNT = 0x418;
 			public const uint TB_GETBUTTON = 0x417;
 			public const uint TB_GETBUTTONTEXT = 0x44B;
+			public const uint TB_GETITEMRECT = 0x41D;
 
 			[DllImport ("user32.dll", SetLastError = true)]
 			public static extern IntPtr FindWindow (string lpClassName, string lpWindowName);
+
+			[DllImport ("user32.dll")]
+			[return: MarshalAs (UnmanagedType.Bool)]
+			public static extern bool IsWindow (IntPtr hWnd);
 
 			[DllImport ("user32.dll", SetLastError = true)]
 			public static extern IntPtr FindWindowEx (IntPtr hwndParent, IntPtr hwndChildAfter, string lpszClass, string lpszWindow);

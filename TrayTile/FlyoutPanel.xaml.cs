@@ -38,7 +38,32 @@ namespace WindowsModern.TrayTile
 			var info = btn.Tag as Utils.ITrayIcon;
 			if (info == null) return;
 			info.OnClick ();
+			DismissHostFlyoutAfterInvocation ();
 			e.Handled = true;
+		}
+		private void DismissHostFlyoutAfterInvocation ()
+		{
+			// Invoking a tray icon is an outward action. First drop TrayTile's topmost z-order so the native flyout
+			// (volume, network, Action Center, QQ/WeChat message panel, etc.) can appear above it, but give Explorer or
+			// the IM client a short moment to process the posted click and take foreground. Closing our window in the
+			// same dispatcher turn races that handoff: the native popup flashes open and immediately deactivates, or
+			// focus falls back to the Sidebar and leaves it hard to dismiss. The delayed close is only a fallback; the
+			// normal Deactivated path still closes the host as soon as the external flyout really takes focus.
+			Window host = Window.GetWindow (this);
+			if (host == null) return;
+			try
+			{
+				host.Topmost = false;
+				var timer = new System.Windows.Threading.DispatcherTimer (
+					System.Windows.Threading.DispatcherPriority.Background, host.Dispatcher);
+				timer.Interval = TimeSpan.FromMilliseconds (220);
+				timer.Tick += (s, e) => {
+					timer.Stop ();
+					try { if (host.IsVisible) host.Close (); } catch { }
+				};
+				timer.Start ();
+			}
+			catch { }
 		}
 
 		private void Button_MouseDoubleClick (object sender, MouseButtonEventArgs e)
@@ -48,6 +73,7 @@ namespace WindowsModern.TrayTile
 			var info = btn.Tag as Utils.ITrayIcon;
 			if (info == null) return;
 			info.OnDoubleClick ();
+			DismissHostFlyoutAfterInvocation ();
 			e.Handled = true;
 		}
 
@@ -58,6 +84,7 @@ namespace WindowsModern.TrayTile
 			var info = btn.Tag as Utils.ITrayIcon;
 			if (info == null) return;
 			info.OnRightClick ();
+			DismissHostFlyoutAfterInvocation ();
 			e.Handled = true;
 		}
 

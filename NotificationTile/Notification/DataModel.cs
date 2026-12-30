@@ -122,5 +122,7 @@ namespace WindowsModern.NotificationHistoryTile
 		public NotifyIconInfoType InfoType => (NotifyIconInfoType)(InfoFlags & 0x0F);
 		public NotifyIconInfoOptions InfoOptions => (NotifyIconInfoOptions)(InfoFlags & ~0x0Fu);
 		public bool IsRead { get; set; } = false;
+		/// <summary>获取到的原始 NOTIFYICONDATA 字节（保留 A/W、版本及未解析字段）。</summary>
+		public byte [] BytesNotifyIconData { get; set; } = new byte [0];
 	}
 }

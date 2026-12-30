@@ -149,6 +149,26 @@ namespace Sidebar
 		{
 			TaskbarPositionChanged?.Invoke (null, EventArgs.Empty);
 		}
+		[DllImport ("user32.dll")]
+		private static extern void keybd_event (byte virtualKey, byte scanCode, uint flags, UIntPtr extraInfo);
+		private const byte VK_LWIN = 0x5B;
+		private const uint KEYEVENTF_KEYUP = 0x0002;
+		/// <summary>
+		/// Opens the native Start menu / Start screen. Used only when the Vista/7 standalone Start orb had to be hidden
+		/// behind a left expanded Sidebar. Tapping the Windows key invokes Explorer's registered shell hotkey directly,
+		/// so it does not require temporarily showing or clicking the hidden orb window.
+		/// </summary>
+		public static bool ShowStartMenu ()
+		{
+			try
+			{
+				keybd_event (VK_LWIN, 0, 0, UIntPtr.Zero);
+				try { System.Threading.Thread.Sleep (20); }
+				finally { keybd_event (VK_LWIN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero); }
+				return true;
+			}
+			catch { return false; }
+		}
 		// Taskbar 无关，显示桌面。
 		public static void ToggleDesktop ()
 		{
@@ -197,22 +217,95 @@ namespace Sidebar
 		}
 	}
 	/// <summary>
-	/// 任务栏覆盖辅助类，用于裁剪任务栏区域，为侧边栏留出空间。
-	/// 支持方向（左侧/右侧）和宽度的动态修改，自动响应任务栏位置变化。
+	/// 任务栏覆盖辅助类，用于为侧边栏腾出屏幕边缘空间。
+	/// 侧边栏在右侧时覆盖并裁剪任务栏右端；侧边栏在左侧且展开时，把任务栏内容向右平移侧边栏的物理像素宽度，
+	/// 像左侧的 LH 侧边栏一样隐藏托盘区并填充剩余宽度。左侧 Sidebar 最小化后先恢复原生任务栏，再采用与右侧侧边栏
+	/// 相同的最小化覆盖方式，让最小化的 Sidebar 占用任务栏右端。
+	/// 第一次修改前保存任务栏及子窗口的原始几何信息，恢复时使用快照而不是已被修改的当前状态。
 	/// </summary>
 	public class TaskbarOverlapHelper: IDisposable
 	{
-		HWND hw = IntPtr.Zero;
-		HwndSource hs = null;
-		Window wpfw = null;
-		DispatcherTimer timer = new DispatcherTimer ();
+		private enum AppliedLayout { None, OverlayOnRight, ShiftRightOfSidebar }
+		private sealed class TaskbarChildSnapshot
+		{
+			public IntPtr Handle;
+			public Win32.RECT ClientRect;
+			public bool IsTray;
+			public bool IsRebar;
+			public bool IsStandaloneStart;
+			public bool HiddenByOverlay;
+		}
+		[DllImport ("user32.dll", CharSet = CharSet.Unicode)]
+		private static extern int GetClassName (IntPtr hWnd, StringBuilder className, int maxCount);
+		[DllImport ("user32.dll")]
+		private static extern bool IsWindowVisible (IntPtr hWnd);
+		private delegate bool EnumWindowsProc (IntPtr hwnd, IntPtr lParam);
+		[DllImport ("user32.dll")]
+		private static extern bool EnumWindows (EnumWindowsProc callback, IntPtr lParam);
+		[DllImport ("user32.dll")]
+		private static extern IntPtr GetWindow (IntPtr hwnd, uint command);
+		[DllImport ("user32.dll")]
+		private static extern IntPtr GetParent (IntPtr hwnd);
+		private const uint GW_OWNER = 4;
+		[DllImport ("user32.dll")]
+		private static extern bool ShowWindow (IntPtr hWnd, int nCmdShow);
+		private const int SW_HIDE = 0;
+		private const int SW_SHOW = 5;
+		private HWND hw = IntPtr.Zero;
+		private HwndSource hs = null;
+		private Window wpfw = null;
+		private DispatcherTimer timer = new DispatcherTimer ();
+		private SidebarDirection direction;
+		private bool isMinimized;
 		public Screen CurrentScreen { get; set; }
-		public SidebarDirection Direction { get; set; }
+		/// <summary>
+		/// True while the Sidebar is minimized into the taskbar strip. Longhorn restores the native taskbar first and
+		/// then uses the same right-end overlay for both sidebar directions; only the expanded left sidebar shifts content.
+		/// </summary>
+		public bool IsMinimized
+		{
+			get { return isMinimized; }
+			set
+			{
+				if (isMinimized == value && !IsRegistered) return;
+				isMinimized = value;
+				// Re-evaluate even when the value was pre-initialized before registration: minimized layout changes the Sidebar width.
+				if (IsRegistered && Overlapped) Timer_Tick (null, null);
+			}
+		}
+		public SidebarDirection Direction
+		{
+			get { return direction; }
+			set
+			{
+				if (direction == value) return;
+				direction = value;
+				if (IsRegistered && Overlapped) Timer_Tick (null, null);
+			}
+		}
 		public bool Overlapped { get; private set; }
+		/// <summary>
+		/// True only while the Vista/7 standalone Start orb is actually hidden because a left expanded Sidebar could not
+		/// move it. Used by the Sidebar context menu to offer its Start command only in that exact state.
+		/// </summary>
+		public bool IsStandaloneStartButtonHidden
+		{
+			get
+			{
+				foreach (TaskbarChildSnapshot child in originalChildren)
+					if (child.IsStandaloneStart && child.HiddenByOverlay) return true;
+				return false;
+			}
+		}
 		public bool IsRegistered { get; private set; } = false;
-		private int trayWndWidth;
-		private int trayWndLeft;
-		private IntPtr rgn = IntPtr.Zero;
+		private AppliedLayout appliedLayout = AppliedLayout.None;
+		private IntPtr originalTaskbarHandle = IntPtr.Zero;
+		private IntPtr originalTrayHandle = IntPtr.Zero;
+		private IntPtr originalRebarHandle = IntPtr.Zero;
+		private Win32.RECT originalTaskbarRect;
+		private Win32.RECT originalTrayRect;
+		private Win32.RECT originalRebarRect;
+		private readonly List<TaskbarChildSnapshot> originalChildren = new List<TaskbarChildSnapshot> ();
 		public TaskbarOverlapHelper (Window w)
 		{
 			wpfw = w;
@@ -226,96 +319,344 @@ namespace Sidebar
 		{
 			if (IsRegistered) return;
 			if (CurrentScreen != Screen.PrimaryScreen) return;
-			timer?.Start ();
-			if (Overlapped) Restore ();
-			Timer_Tick (null, null);
+			if (Overlapped) RestoreLayout ();
 			IsRegistered = true;
+			timer?.Start ();
+			Timer_Tick (null, null);
 		}
 		public void Unregister ()
 		{
-			if (!IsRegistered) return;
-			if (CurrentScreen != Screen.PrimaryScreen) return;
-			timer?.Stop ();
+			if (timer != null) timer.Stop ();
 			IsRegistered = false;
-			if (Overlapped) Restore ();
+			if (Overlapped) RestoreLayout ();
 		}
 		private void Timer_Tick (object sender, EventArgs e)
 		{
-			if (CurrentScreen != Screen.PrimaryScreen)
+			try
 			{
-				if (Overlapped) Restore ();
+				if (CurrentScreen != Screen.PrimaryScreen)
+				{
+					if (Overlapped) RestoreLayout ();
+					return;
+				}
+				HWND taskbarHwnd = FindWindowEx (IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
+				if (taskbarHwnd == IntPtr.Zero)
+				{
+					if (Overlapped) RestoreLayout ();
+					return;
+				}
+				// Explorer restarted: the old taskbar window is gone, so its snapshot is no longer restorable.
+				if (Overlapped && originalTaskbarHandle != (IntPtr) taskbarHwnd) ClearOriginalLayout ();
+				Win32.AppBarEdge taskbarEdge = ExplorerShell.GetTaskbarEdge ();
+				bool isHorizontal = taskbarEdge == Win32.AppBarEdge.Top || taskbarEdge == Win32.AppBarEdge.Bottom;
+				Win32.RECT currentTaskbarRect;
+				bool hasTaskbarRect = GetWindowRect (taskbarHwnd, out currentTaskbarRect);
+				if (!hasTaskbarRect || (Overlapped && !IsAppliedTaskbarAtExpectedRect (currentTaskbarRect)))
+				{
+					// Explorer re-docked or resized the native taskbar. Drop our region/child adjustments without moving the
+					// taskbar back to the obsolete position; the new native geometry is captured below (or on the next tick).
+					if (Overlapped) ReleaseAfterNativeLayoutChange ();
+					if (!hasTaskbarRect) return;
+				}
+				if (!isHorizontal || currentTaskbarRect.Width <= currentTaskbarRect.Height)
+				{
+					if (Overlapped) RestoreLayout ();
+					return;
+				}
+				// Use the Sidebar's actual screen rectangle in physical pixels. WPF ActualWidth is in DIPs and GetPixelWidth
+				// truncates the scaled value, which under-reserves fractional-DPI widths (for example 125% / 150% scaling).
+				int sidebarWidth = GetSidebarPhysicalWidth ();
+				if (sidebarWidth <= 0 || sidebarWidth >= currentTaskbarRect.Width)
+				{
+					if (Overlapped) RestoreLayout ();
+					return;
+				}
+				// Minimized Sidebar always lives at the taskbar's right end, even when it was docked on the left before minimizing.
+				// In that state the native taskbar must first return to its original layout, then be overlaid on the right.
+				AppliedLayout desiredLayout = Direction == SidebarDirection.Left && !IsMinimized ? AppliedLayout.ShiftRightOfSidebar : AppliedLayout.OverlayOnRight;
+				if (Overlapped && appliedLayout != desiredLayout) RestoreLayout ();
+				if (!Overlapped)
+				{
+					if (!CaptureOriginalLayout (taskbarHwnd)) return;
+					appliedLayout = desiredLayout;
+				}
+				bool applied = appliedLayout == AppliedLayout.OverlayOnRight
+					? ApplyOverlayOnRight (taskbarHwnd, sidebarWidth)
+					: ApplyShiftRightOfSidebar (taskbarHwnd, sidebarWidth);
+				if (applied) Overlapped = true;
+				else RestoreLayout ();
 			}
-			HWND taskbarHwnd = FindWindowEx (IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
-			HWND trayHwnd = FindWindowEx (taskbarHwnd, IntPtr.Zero, "TrayNotifyWnd", null);
-			HWND rebarHwnd = FindWindowEx (taskbarHwnd, IntPtr.Zero, "RebarWindow32", null);
-			WINDOWPLACEMENT lpwndpl = new WINDOWPLACEMENT ();
-			lpwndpl.length = Marshal.SizeOf (typeof (WINDOWPLACEMENT));
-			GetWindowPlacement (taskbarHwnd, ref lpwndpl);
-			if (lpwndpl.rcNormalPosition.Top != 0 && lpwndpl.rcNormalPosition.Width == SystemInformation.PrimaryMonitorSize.Width)
+			catch
 			{
-				//first, hide tray by setting it's width to 0
-				GetWindowPlacement (trayHwnd, ref lpwndpl);
-				if (lpwndpl.rcNormalPosition.Width > 0) trayWndWidth = lpwndpl.rcNormalPosition.Width; //save original width of tray
-				trayWndLeft = lpwndpl.rcNormalPosition.X; //save original left pos of tray
-														  //if (_hideTray)
-				MoveWindow (trayHwnd, lpwndpl.rcNormalPosition.X, lpwndpl.rcNormalPosition.Y, 0, lpwndpl.rcNormalPosition.Height, true);
-				//else
-				//MoveWindow(trayHwnd, SystemInformation.PrimaryMonitorSize.Width - (int)window.Width - lpwndpl.rcNormalPosition.X, lpwndpl.rcNormalPosition.Y, lpwndpl.rcNormalPosition.Width, lpwndpl.rcNormalPosition.Height, true);
-
-				GetWindowPlacement (rebarHwnd, ref lpwndpl);
-				MoveWindow (rebarHwnd, lpwndpl.rcNormalPosition.X, lpwndpl.rcNormalPosition.Y, SystemInformation.PrimaryMonitorSize.Width - wpfw.GetPixelWidth () - lpwndpl.rcNormalPosition.X, lpwndpl.rcNormalPosition.Height, true);
-
-				//second, cut taskbar window
-				GetWindowPlacement (taskbarHwnd, ref lpwndpl);
-				if (rgn != IntPtr.Zero) DeleteObject (rgn);
-				rgn = IntPtr.Zero;
-				rgn = CreateRectRgn (0, 0, SystemInformation.PrimaryMonitorSize.Width - wpfw.GetPixelWidth (), lpwndpl.rcNormalPosition.Height);
-				SetWindowRgn (taskbarHwnd, rgn, true);
-				if (Direction == SidebarDirection.Left)
-					taskbarHwnd.Move (wpfw.GetPixelWidth ());
-				else
-					taskbarHwnd.Move (0);
-				Overlapped = true;
-			}
-			else
-			{
-				if (Overlapped) Restore ();
+				if (Overlapped) RestoreLayout ();
 			}
 		}
-		public void Restore ()
+		/// <summary>Captures the untouched Explorer taskbar and child layout once, before the first modification.</summary>
+		private bool CaptureOriginalLayout (HWND taskbarHwnd)
 		{
-			if (CurrentScreen != Screen.PrimaryScreen) return;
-			HWND taskbarHwnd = FindWindowEx (IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
-			HWND trayHwnd = FindWindowEx (taskbarHwnd, IntPtr.Zero, "TrayNotifyWnd", null);
-			WINDOWPLACEMENT lpwndpl = new WINDOWPLACEMENT ();
-			lpwndpl.length = Marshal.SizeOf (typeof (WINDOWPLACEMENT));
-			GetWindowPlacement (taskbarHwnd, ref lpwndpl);
-			//Check if taskbar at top or bottom and it is cropped
-			if (lpwndpl.rcNormalPosition.Top != 0
-				&& lpwndpl.rcNormalPosition.Width == SystemInformation.PrimaryMonitorSize.Width)
+			ClearOriginalLayout ();
+			Win32.RECT taskbarRect;
+			if (!GetWindowRect (taskbarHwnd, out taskbarRect) || taskbarRect.Width <= 0 || taskbarRect.Height <= 0) return false;
+			originalTaskbarHandle = (IntPtr) taskbarHwnd;
+			originalTaskbarRect = taskbarRect;
+			// Explorer keeps Shell_TrayWnd itself anchored even when MoveWindow reports success, so the horizontal
+			// relocation is applied to its visible child windows while the outer window gets a right-side clipping region.
+			for (IntPtr child = FindWindowEx (taskbarHwnd, IntPtr.Zero, null, null); child != IntPtr.Zero; child = FindWindowEx (taskbarHwnd, child, null, null))
 			{
-				//first, return tray by setting it's width back
-				GetWindowPlacement (trayHwnd, ref lpwndpl);
-				lpwndpl.rcNormalPosition.Width = trayWndWidth; //restore original width of tray
-				lpwndpl.rcNormalPosition.X = trayWndLeft; //restore original left pos of tray
-														  //if (_hideTray)
-				MoveWindow (trayHwnd, lpwndpl.rcNormalPosition.X, lpwndpl.rcNormalPosition.Y, trayWndWidth, lpwndpl.rcNormalPosition.Height, true);
-
-				//second, extend taskbar window
-				GetWindowPlacement (taskbarHwnd, ref lpwndpl);
-				if (rgn != IntPtr.Zero) DeleteObject (rgn);
-				rgn = IntPtr.Zero;
-				rgn = CreateRectRgn (0, 0, SystemInformation.PrimaryMonitorSize.Width, lpwndpl.rcNormalPosition.Height);
-				SetWindowRgn (taskbarHwnd, rgn, true);
-				if (rgn != IntPtr.Zero) DeleteObject (rgn);
-				rgn = IntPtr.Zero;
-				taskbarHwnd.Move (0);
-				Overlapped = false;
+				if (!IsWindowVisible (child)) continue;
+				Win32.RECT clientRect = GetChildRectInParentClient (taskbarHwnd, child);
+				if (clientRect.Width <= 0 || clientRect.Height <= 0) continue;
+				var className = new StringBuilder (128);
+				GetClassName (child, className, className.Capacity);
+				string cls = className.ToString ();
+				bool isTray = string.Equals (cls, "TrayNotifyWnd", StringComparison.OrdinalIgnoreCase);
+				bool isRebar = string.Equals (cls, "RebarWindow32", StringComparison.OrdinalIgnoreCase);
+				originalChildren.Add (new TaskbarChildSnapshot { Handle = child, ClientRect = clientRect, IsTray = isTray, IsRebar = isRebar });
+				if (isTray)
+				{
+					originalTrayHandle = child;
+					originalTrayRect = clientRect;
+				}
+				else if (isRebar)
+				{
+					originalRebarHandle = child;
+					originalRebarRect = clientRect;
+				}
 			}
-			trayHwnd.Update ();
-			taskbarHwnd.Update ();
-			trayHwnd.Activate ();
-			taskbarHwnd.Activate ();
+			CaptureStandaloneStartButton (taskbarHwnd, taskbarRect);
+			return true;
+		}
+		/// <summary>
+		/// Vista and Windows 7 host the Start orb in a separate top-level Button window owned/parented by Shell_TrayWnd,
+		/// rather than as a child enumerated by FindWindowEx. It must be part of the snapshot so a left expanded Sidebar
+		/// shifts the orb together with the taskbar contents, and so restore/minimize puts it back at the native edge.
+		/// Windows 8+ already exposes Start as a regular taskbar child and is captured by the loop above.
+		/// </summary>
+		private void CaptureStandaloneStartButton (HWND taskbarHwnd, Win32.RECT taskbarRect)
+		{
+			IntPtr startHandle = IntPtr.Zero;
+			EnumWindows ((h, l) =>
+			{
+				if (!IsWindowVisible (h)) return true;
+				if (GetWindow (h, GW_OWNER) != taskbarHwnd && GetParent (h) != taskbarHwnd) return true;
+				var className = new StringBuilder (128);
+				GetClassName (h, className, className.Capacity);
+				string cls = className.ToString ();
+				if (!string.Equals (cls, "Button", StringComparison.OrdinalIgnoreCase) &&
+					!string.Equals (cls, "Start", StringComparison.OrdinalIgnoreCase)) return true;
+				Win32.RECT orbRect;
+				if (!GetWindowRect (h, out orbRect) || orbRect.Width <= 0 || orbRect.Height <= 0) return true;
+				// The orb straddles the taskbar edge vertically (Vista: top is above the taskbar). Require horizontal overlap
+				// with the taskbar so unrelated owned buttons cannot enter the layout snapshot.
+				if (orbRect.Right <= taskbarRect.Left || orbRect.Left >= taskbarRect.Right) return true;
+				startHandle = h;
+				return false;
+			}, IntPtr.Zero);
+			if (startHandle == IntPtr.Zero) return;
+			Win32.RECT orbClientRect = GetChildRectInParentClient (taskbarHwnd, startHandle);
+			if (orbClientRect.Width <= 0 || orbClientRect.Height <= 0) return;
+			foreach (TaskbarChildSnapshot existing in originalChildren)
+				if (existing.Handle == startHandle) return;
+			originalChildren.Add (new TaskbarChildSnapshot { Handle = startHandle, ClientRect = orbClientRect, IsStandaloneStart = true });
+		}
+		private int GetSidebarPhysicalWidth ()
+		{
+			try
+			{
+				Win32.RECT sidebarRect;
+				if (hw != IntPtr.Zero && GetWindowRect (hw, out sidebarRect))
+				{
+					int width = sidebarRect.Right - sidebarRect.Left;
+					if (width > 0) return width;
+				}
+			}
+			catch { }
+			return wpfw.GetPixelWidth ();
+		}
+		/// <summary>Returns a child window rectangle in its parent's client coordinates.</summary>
+		private static Win32.RECT GetChildRectInParentClient (HWND parentHwnd, HWND childHwnd)
+		{
+			Win32.RECT screenRect;
+			if (!GetWindowRect (childHwnd, out screenRect)) return new Win32.RECT (0, 0, 0, 0);
+			var topLeft = new Win32.POINT (screenRect.Left, screenRect.Top);
+			if (!ScreenToClient (parentHwnd, ref topLeft)) return new Win32.RECT (0, 0, 0, 0);
+			int width = screenRect.Right - screenRect.Left;
+			int height = screenRect.Bottom - screenRect.Top;
+			return new Win32.RECT (topLeft.X, topLeft.Y, topLeft.X + width, topLeft.Y + height);
+		}
+		/// <summary>Right sidebar: keep the taskbar in place and clip/hide only the end covered by the Sidebar.</summary>
+		private bool ApplyOverlayOnRight (HWND taskbarHwnd, int sidebarWidth)
+		{
+			int visibleWidth = originalTaskbarRect.Width - sidebarWidth;
+			if (visibleWidth <= 0) return false;
+			if (originalTrayHandle != IntPtr.Zero)
+				MoveWindow (originalTrayHandle, originalTrayRect.Left, originalTrayRect.Top, 0, originalTrayRect.Height, true);
+			if (originalRebarHandle != IntPtr.Zero)
+			{
+				int rebarWidth = visibleWidth - originalRebarRect.Left;
+				if (rebarWidth < 0) rebarWidth = 0;
+				MoveWindow (originalRebarHandle, originalRebarRect.Left, originalRebarRect.Top, rebarWidth, originalRebarRect.Height, true);
+			}
+			if (!ApplyTaskbarRegion (taskbarHwnd, 0, 0, visibleWidth, originalTaskbarRect.Height)) return false;
+			RefreshTaskbarWindows ();
+			return true;
+		}
+		/// <summary>
+		/// Left sidebar with a top/bottom taskbar: mirror the right-side overlay across the screen.
+		/// Explorer pins Shell_TrayWnd to the left edge, so keep the outer window anchored and clip it to
+		/// [sidebarWidth, width]. Hide the tray just as Longhorn does on either side, move the remaining
+		/// visible children right by sidebarWidth, and let the rebar fill up to the screen's right edge.
+		/// </summary>
+		private bool ApplyShiftRightOfSidebar (HWND taskbarHwnd, int sidebarWidth)
+		{
+			int originalWidth = originalTaskbarRect.Width;
+			int visibleWidth = originalWidth - sidebarWidth;
+			if (visibleWidth <= 0) return false;
+			if (originalChildren.Count == 0) return false;
+			// Longhorn never shows the notification/tray area when its Sidebar overlaps the taskbar, including on the left.
+			if (originalTrayHandle != IntPtr.Zero)
+				MoveWindow (originalTrayHandle, originalTrayRect.Left, originalTrayRect.Top, 0, originalTrayRect.Height, true);
+			// Vista/7 Start is an owned top-level window that Explorer anchors: MoveWindow reports success but leaves it at
+			// the native left edge. Try to move it with the rest; if Explorer refuses, hide the orb while the left Sidebar
+			// covers its place and let the remaining taskbar fill the freed inset from the Sidebar edge instead of leaving
+			// a Start-button-sized hole. Win8+ has a regular child Start window, which moves normally.
+			int hiddenAnchoredOrbWidth = 0;
+			foreach (TaskbarChildSnapshot child in originalChildren)
+			{
+				if (!child.IsStandaloneStart) continue;
+				int orbLeft = child.ClientRect.Left + sidebarWidth;
+				MoveWindow (child.Handle, orbLeft, child.ClientRect.Top, child.ClientRect.Width, child.ClientRect.Height, true);
+				Win32.RECT actual = GetChildRectInParentClient (originalTaskbarHandle, child.Handle);
+				if (Math.Abs (actual.Left - orbLeft) > 1)
+				{
+					ShowWindow (child.Handle, SW_HIDE);
+					child.HiddenByOverlay = !IsWindowVisible (child.Handle);
+					if (child.HiddenByOverlay)
+						hiddenAnchoredOrbWidth = Math.Max (hiddenAnchoredOrbWidth, child.ClientRect.Width);
+				}
+				else
+				{
+					child.HiddenByOverlay = false;
+				}
+			}
+			int contentShift = sidebarWidth - hiddenAnchoredOrbWidth;
+			foreach (TaskbarChildSnapshot child in originalChildren)
+			{
+				if (child.IsTray || child.IsStandaloneStart) continue;
+				int newLeft = child.ClientRect.Left + contentShift;
+				int newWidth;
+				if (child.IsRebar)
+				{
+					// With the tray hidden, the rebar fills the whole remaining width after its shifted left edge.
+					newWidth = originalWidth - newLeft;
+				}
+				else
+				{
+					newWidth = child.ClientRect.Width;
+				}
+				if (newWidth < 0) newWidth = 0;
+				MoveWindow (child.Handle, newLeft, child.ClientRect.Top, newWidth, child.ClientRect.Height, true);
+			}
+			if (!ApplyTaskbarRegion (taskbarHwnd, sidebarWidth, 0, originalWidth, originalTaskbarRect.Height)) return false;
+			RefreshTaskbarWindows ();
+			return true;
+		}
+		private bool IsAppliedTaskbarAtExpectedRect (Win32.RECT currentTaskbarRect)
+		{
+			if (originalTaskbarHandle == IntPtr.Zero) return false;
+			// The outer Shell_TrayWnd is never moved; only its region and children are changed.
+			return currentTaskbarRect.Left == originalTaskbarRect.Left && currentTaskbarRect.Top == originalTaskbarRect.Top &&
+				currentTaskbarRect.Width == originalTaskbarRect.Width && currentTaskbarRect.Height == originalTaskbarRect.Height;
+		}
+		/// <summary>Releases our region after Explorer itself changed the taskbar layout; Explorer owns the new child layout.</summary>
+		private void ReleaseAfterNativeLayoutChange ()
+		{
+			try
+			{
+				if (originalTaskbarHandle != IntPtr.Zero) SetWindowRgn (originalTaskbarHandle, IntPtr.Zero, true);
+			}
+			finally { ClearOriginalLayout (); }
+		}
+		private static bool ApplyTaskbarRegion (HWND taskbarHwnd, int left, int top, int right, int bottom)
+		{
+			if (right <= left || bottom <= top) return false;
+			IntPtr region = CreateRectRgn (left, top, right, bottom);
+			if (region == IntPtr.Zero) return false;
+			// On success the system owns the region handle; it must not be deleted here.
+			if (SetWindowRgn (taskbarHwnd, region, true) == 0)
+			{
+				DeleteObject (region);
+				return false;
+			}
+			return true;
+		}
+		private void RefreshTaskbarWindows ()
+		{
+			// Vista's composited taskbar can leave the formerly clipped/zero-width area blank after geometry and the
+			// window region are restored: UpdateWindow only paints when a paint region already exists. Invalidate the
+			// frame and all descendants and paint synchronously, both while overlaying and (most importantly) on restore.
+			const uint RDW_INVALIDATE = 0x0001;
+			const uint RDW_ERASE = 0x0004;
+			const uint RDW_ALLCHILDREN = 0x0080;
+			const uint RDW_UPDATENOW = 0x0100;
+			const uint RDW_FRAME = 0x0400;
+			uint flags = RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME;
+			try
+			{
+				if (originalTaskbarHandle != IntPtr.Zero)
+				{
+					RedrawWindow (originalTaskbarHandle, IntPtr.Zero, IntPtr.Zero, flags);
+					((HWND) originalTaskbarHandle).Update ();
+				}
+			}
+			catch { }
+			foreach (TaskbarChildSnapshot child in originalChildren)
+			{
+				if (child.HiddenByOverlay) continue;
+				try
+				{
+					RedrawWindow (child.Handle, IntPtr.Zero, IntPtr.Zero, flags);
+					((HWND) child.Handle).Update ();
+				}
+				catch { }
+			}
+		}
+		private void ClearOriginalLayout ()
+		{
+			originalTaskbarHandle = IntPtr.Zero;
+			originalTrayHandle = IntPtr.Zero;
+			originalRebarHandle = IntPtr.Zero;
+			originalTaskbarRect = new Win32.RECT (0, 0, 0, 0);
+			originalTrayRect = new Win32.RECT (0, 0, 0, 0);
+			originalRebarRect = new Win32.RECT (0, 0, 0, 0);
+			originalChildren.Clear ();
+			appliedLayout = AppliedLayout.None;
+			Overlapped = false;
+		}
+		/// <summary>Restores the taskbar region and every moved child window from the original snapshot. Safe to call repeatedly.</summary>
+		public void RestoreLayout ()
+		{
+			if (!Overlapped && originalTaskbarHandle == IntPtr.Zero) return;
+			try
+			{
+				if (originalTaskbarHandle != IntPtr.Zero)
+				{
+					SetWindowRgn (originalTaskbarHandle, IntPtr.Zero, true);
+					foreach (TaskbarChildSnapshot child in originalChildren)
+					{
+						// An anchored Vista/7 orb was hidden rather than moved while the left Sidebar covered it. Show it again
+						// before restoring geometry/repainting so minimize, direction changes and closing all return the orb.
+						if (child.HiddenByOverlay)
+						{
+							ShowWindow (child.Handle, SW_SHOW);
+							child.HiddenByOverlay = false;
+						}
+						MoveWindow (child.Handle, child.ClientRect.Left, child.ClientRect.Top, child.ClientRect.Width, child.ClientRect.Height, true);
+					}
+					RefreshTaskbarWindows ();
+				}
+			}
+			finally { ClearOriginalLayout (); }
 		}
 		public void Dispose ()
 		{

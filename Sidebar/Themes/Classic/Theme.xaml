@@ -444,69 +444,8 @@
 	</Style>
 
 	<!-- Flyout -->
-	<ControlTemplate x:Key="FlyoutBackgroundTemplate" TargetType="Control">
-		<Grid Background="Transparent" ClipToBounds="True">
-			<Grid.Resources>
-				<Style x:Key="FlyoutBorderBehind" TargetType="Border">
-					<Setter Property="BorderBrush" Value="#5B5B5A" />
-					<Setter Property="BorderThickness" Value="1" />
-				</Style>
-				<Style x:Key="FlyoutBackgroundFill" TargetType="Border">
-					<Setter Property="Background" Value="#5B5B5A" />
-				</Style>
-				<Style x:Key="FlyoutBorder" TargetType="Border">
-					<Setter Property="BorderBrush" Value="#EDB0B0B0" />
-					<Setter Property="BorderThickness" Value="1" />
-					<Setter Property="Margin" Value="1,1,1,1" />
-				</Style>
-				<Style x:Key="FlyoutBorder1" TargetType="Border">
-					<Setter Property="BorderBrush" Value="#32FFFFFF" />
-					<Setter Property="BorderThickness" Value="1" />
-					<Setter Property="Margin" Value="1,1,1,1" />
-				</Style>
-				<Style x:Key="FlyoutBackgroundHighlight" TargetType="Border">
-					<Setter Property="HorizontalAlignment" Value="Stretch" />
-					<Setter Property="VerticalAlignment" Value="Stretch" />
-					<Setter Property="Margin" Value="3,3,3,3" />
-					<Setter Property="Background">
-						<Setter.Value>
-							<LinearGradientBrush Opacity="1" StartPoint="0,0" EndPoint="0,1">
-								<GradientStop Offset="0" Color="#56FFFFFF" />
-								<GradientStop Offset="0.1" Color="#16FFFFFF" />
-								<GradientStop Offset="0.32" Color="#00000000" />
-								<GradientStop Offset="1" Color="#00000000" />
-							</LinearGradientBrush>
-						</Setter.Value>
-					</Setter>
-				</Style>
-				<Style x:Key="FlyoutBackgroundHighlight1" TargetType="Border">
-					<Setter Property="Height" Value="5" />
-					<Setter Property="HorizontalAlignment" Value="Stretch" />
-					<Setter Property="VerticalAlignment" Value="Top" />
-					<Setter Property="Background">
-						<Setter.Value>
-							<LinearGradientBrush Opacity="1" StartPoint="0,0" EndPoint="0,1">
-								<GradientStop Offset="0" Color="#51FFFFFF" />
-								<GradientStop Offset="0.6" Color="#1FFFFFFF" />
-								<GradientStop Offset="1" Color="#00000000" />
-							</LinearGradientBrush>
-						</Setter.Value>
-					</Setter>
-				</Style>
-			</Grid.Resources>
-			<Grid>
-				<Border Name="FlyoutBackgroundBlur" Background="Transparent" IsHitTestVisible="False" SnapsToDevicePixels="True"/>
-				<Border Name="FlyoutBackgroundFill" Style="{DynamicResource FlyoutBackgroundFill}"/>
-				<Border Name="FlyoutBorderBehind" Style="{DynamicResource FlyoutBorderBehind}"/>
-				<Border Name="FlyoutBorder" Style="{DynamicResource FlyoutBorder}"/>
-				<Border Name="FlyoutBorder1" Style="{DynamicResource FlyoutBorder1}"/>
-				<Border Name="FlyoutBackgroundHighlight" Style="{DynamicResource FlyoutBackgroundHighlight}"/>
-				<Border Name="FlyoutBackgroundHighlight1" Style="{DynamicResource FlyoutBackgroundHighlight1}"/>
-			</Grid>
-		</Grid>
-	</ControlTemplate>
 	<Style x:Key="FlyoutBackground" TargetType="Control">
-		<Setter Property="Template" Value="{DynamicResource FlyoutBackgroundTemplate}"></Setter>
+		<Setter Property="Template" Value="{DynamicResource WindowBackground}"></Setter>
 	</Style>
 	<Style x:Key="FlyoutHeader" TargetType="Control">
 		<Setter Property="Background" Value="Transparent" />
@@ -516,10 +455,7 @@
 					<Grid Background="{TemplateBinding Background}">
 						<StackPanel Name="OptionsBar" Height="{TemplateBinding Height}" HorizontalAlignment="Right" VerticalAlignment="Center" ClipToBounds="True" Orientation="Horizontal">
 							<TextBlock x:Name="OptionsText" VerticalAlignment="Center" FontFamily="{DynamicResource GlobalFontFamily}" FontSize="10" Foreground="{DynamicResource GlobalForegroundBrush}" Opacity="0" Text="{DynamicResource UtilStringSidebarOptions}"></TextBlock>
-							<Grid Margin="4,0" VerticalAlignment="Center">
-								<Image x:Name="TopOptionsIcon" Source="Images\OptionsNormal.png" Stretch="None"></Image>
-								<Image x:Name="TopOptionsIconHover" Source="Images\OptionsHover.png" Opacity="0" Stretch="None"></Image>
-							</Grid>
+							<Polygon Name="TopOptionsIcon" VerticalAlignment="Center" Points="0,0 3.5,3.5 7,0" Opacity="0.45" Stroke="#FD000000" StrokeThickness="1" Fill="White" Margin="2,1,2,0" RenderTransformOrigin="0.556,0.9" SnapsToDevicePixels="True" UseLayoutRounding="True" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
 						</StackPanel>
 					</Grid>
 					<ControlTemplate.Triggers>
@@ -528,7 +464,7 @@
 								<BeginStoryboard>
 									<Storyboard>
 										<DoubleAnimation Storyboard.TargetName="OptionsText" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
-										<DoubleAnimation Storyboard.TargetName="TopOptionsIconHover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
+										<DoubleAnimation Storyboard.TargetName="TopOptionsIcon" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
 									</Storyboard>
 								</BeginStoryboard>
 							</Trigger.EnterActions>
@@ -536,7 +472,7 @@
 								<BeginStoryboard>
 									<Storyboard>
 										<DoubleAnimation Storyboard.TargetName="OptionsText" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
-										<DoubleAnimation Storyboard.TargetName="TopOptionsIconHover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
+										<DoubleAnimation Storyboard.TargetName="TopOptionsIcon" Storyboard.TargetProperty="Opacity" To="0.45" Duration="0:0:0.2" />
 									</Storyboard>
 								</BeginStoryboard>
 							</Trigger.ExitActions>

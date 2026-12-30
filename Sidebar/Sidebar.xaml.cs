@@ -39,6 +39,9 @@ namespace Sidebar
 			InitializeComponent ();
 			if (DWMAPI.IsElderWindows () && !App.CurrentUserConfig.ForceTransparency) AllowsTransparency = false;
 			InitTilesList ();
+			SidebarContextMenu.Opened -= SidebarContextMenu_Opened;
+			SidebarContextMenu.Opened += SidebarContextMenu_Opened;
+			UpdateStartMenuItemVisibility ();
 		}
 		#region Instance
 		public static SidebarWindow Current { get; private set; }
@@ -1189,6 +1192,32 @@ namespace Sidebar
 			if (item.IsChecked) cc.PinTop (umid);
 			else cc.Unpin (umid);
 		}
+		private void SidebarContextMenu_Opened (object sender, RoutedEventArgs e)
+		{
+			UpdateStartMenuItemVisibility ();
+		}
+		/// <summary>
+		/// The Start command is only meaningful while Vista/7's standalone Start orb is hidden by a left expanded Sidebar.
+		/// On right/minimized layouts and other Windows versions both the item and its separator are collapsed.
+		/// </summary>
+		private void UpdateStartMenuItemVisibility ()
+		{
+			bool showStart = taskbarHelper != null && taskbarHelper.IsStandaloneStartButtonHidden;
+			Visibility visibility = showStart ? Visibility.Visible : Visibility.Collapsed;
+			if (MenuItemStart != null) MenuItemStart.Visibility = visibility;
+			if (SeparatorForItemStart != null) SeparatorForItemStart.Visibility = visibility;
+		}
+		private void MenuItemStart_Click (object sender, RoutedEventArgs e)
+		{
+			UpdateStartMenuItemVisibility ();
+			if (taskbarHelper == null || !taskbarHelper.IsStandaloneStartButtonHidden) return;
+			// Let WPF finish closing this popup first. Tapping the Windows key inside the Click handler can be overtaken by the
+			// context menu's own dismissal and immediately close the native Start menu again.
+			Dispatcher.BeginInvoke (new Action (() => {
+				if (taskbarHelper != null && taskbarHelper.IsStandaloneStartButtonHidden)
+					ExplorerShell.ShowStartMenu ();
+			}), DispatcherPriority.Background);
+		}
 		#endregion
 		#region Handle & Aero
 		public HWND HWnd => InteropHelper?.Handle ?? IntPtr.Zero;
@@ -1296,6 +1325,7 @@ namespace Sidebar
 			taskbarHelper?.Dispose ();
 			taskbarHelper = new TaskbarOverlapHelper (this);
 			taskbarHelper.Direction = cc.Direction;
+			taskbarHelper.IsMinimized = cc.IsMinimum;
 			taskbarHelper.CurrentScreen = cc.CurrentScreen;
 		}
 		private ITileElement ResolveTileVisual (string userModelId)
@@ -1371,6 +1401,9 @@ namespace Sidebar
 				if (TaskbarTiles.ItemsSource == null)
 					TaskbarTiles.ItemsSource = taskbarTilesList;
 				RefreshWndPos ();
+				// Layout and window width now describe the compact taskbar strip, not the expanded Sidebar width.
+				// Let the taskbar helper restore the native left taskbar and apply the same right-end overlay as right mode.
+				if (taskbarHelper != null) taskbarHelper.IsMinimized = true;
 			}
 			else
 			{
@@ -1395,6 +1428,8 @@ namespace Sidebar
 			Width = cc.Width;
 			TaskbarTiles.ItemsSource = null;
 			UpdateLayout ();
+			// Leave the minimized overlay first; an expanded left Sidebar will then shift the restored taskbar right again.
+			if (taskbarHelper != null) taskbarHelper.IsMinimized = false;
 			needrestore = true;
 			RefreshWndPos ();
 			ReshowSidebarView ();
@@ -1518,6 +1553,7 @@ namespace Sidebar
 					break;
 				case nameof (cuc.OverlapTaskbar):
 					if (!isSourceInitialized) return;
+					if (taskbarHelper != null) taskbarHelper.IsMinimized = cuc.IsMinimum;
 					if (cuc.OverlapTaskbar) taskbarHelper.Register ();
 					else taskbarHelper.Unregister ();
 					RefreshWndPos ();

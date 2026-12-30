@@ -354,7 +354,9 @@ namespace WindowsModern.NotificationHistoryTile
 				case Sidebar.ProcessorArchitecture.ARM:
 					folder = "ARM"; break;
 				case Sidebar.ProcessorArchitecture.ARM64:
+					folder = "ARM64"; break;
 				case Sidebar.ProcessorArchitecture.IA64:
+					folder = "Itanium"; break;
 				case Sidebar.ProcessorArchitecture.Neutral:
 				case Sidebar.ProcessorArchitecture.Unknown:
 					break;

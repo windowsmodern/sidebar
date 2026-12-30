@@ -438,6 +438,7 @@ namespace WindowsModern.NotificationHistoryTile
 			nd.Tip = ReadStringW (data, ref offset);
 			nd.Info = ReadStringW (data, ref offset);
 			nd.InfoTitle = ReadStringW (data, ref offset);
+			nd.BytesNotifyIconData = ReadBytesToEnd (data, ref offset);
 
 			return nd;
 		}
@@ -510,6 +511,22 @@ namespace WindowsModern.NotificationHistoryTile
 				offset += 2;
 
 			return s;
+		}
+
+		private static byte [] ReadBytesToEnd (byte [] data, ref int offset)
+		{
+			if (offset < 0) offset = 0;
+			if (offset >= data.Length)
+			{
+				offset = data.Length;
+				return new byte [0];
+			}
+
+			int count = data.Length - offset;
+			byte [] bytes = new byte [count];
+			Buffer.BlockCopy (data, offset, bytes, 0, count);
+			offset = data.Length;
+			return bytes;
 		}
 
 		private static void EnsureRange (byte [] data, int offset, int size)

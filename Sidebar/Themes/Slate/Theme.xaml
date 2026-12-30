@@ -588,10 +588,6 @@
 								</BeginStoryboard>
 							</Trigger.ExitActions>
 						</Trigger>
-						<DataTrigger Binding="{StaticResource UtilSidebarIsReversedBinding}" Value="True">
-							<Setter TargetName="OptionsBar" Property="HorizontalAlignment" Value="Left" />
-							<Setter TargetName="OptionsBar" Property="FlowDirection" Value="RightToLeft" />
-						</DataTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>

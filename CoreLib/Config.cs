@@ -51,6 +51,10 @@ namespace Sidebar
 		{
 			PropertyChanged?.Invoke (this, new PropertyChangedEventArgs (propertyName));
 		}
+		/// <summary>
+		/// 当前配置未定义某个设置时使用的默认配置。
+		/// </summary>
+		public SidebarConfig DefaultConfig { get; private set; }
 		private SidebarDirection _direction;
 		private double _width;
 		private bool _overlapTaskbar;
@@ -111,10 +115,11 @@ namespace Sidebar
 			get { return _screen; }
 			set
 			{
+				value = ScreenHelper.NormalizeDeviceName (value);
+				if (value.Length == 0)
+					value = "Primary";
 				_screen = value;
 				_screenInst = null;
-				if (string.IsNullOrWhiteSpace (value))
-					value = "Primary";
 				initConfig ["Settings"] ["CurrentScreen"] = value;
 				OnPropertyChanged (nameof (Screen));
 				_screenInst = ScreenExtraMethods.GetScreen (value);
@@ -123,7 +128,7 @@ namespace Sidebar
 		public Screen CurrentScreen
 		{
 			get { return _screenInst; }
-			set { Screen = value.DeviceName; OnPropertyChanged (nameof (CurrentScreen)); }
+			set { Screen = ScreenHelper.GetScreenDeviceName (value); OnPropertyChanged (nameof (CurrentScreen)); }
 		}
 		public bool Locked
 		{
@@ -146,7 +151,7 @@ namespace Sidebar
 			}
 		}
 		/// <summary>
-		/// 固定在边栏顶部的磁贴 FamilyName 列表（有序）。
+		/// 固定在边栏顶部的磁贴 UserModelId 列表（有序）。
 		/// 与 <see cref="PinnedBottomTiles"/> 合并后无重复（忽略大小写和首尾空白）。
 		/// </summary>
 		public ObservableCollection<string> PinnedTiles
@@ -158,7 +163,7 @@ namespace Sidebar
 			}
 		}
 		/// <summary>
-		/// 固定在边栏底部的磁贴 FamilyName 列表（有序）。
+		/// 固定在边栏底部的磁贴 UserModelId 列表（有序）。
 		/// 与 <see cref="PinnedTiles"/> 合并后无重复（忽略大小写和首尾空白）。
 		/// </summary>
 		public ObservableCollection<string> PinnedBottomTiles
@@ -344,14 +349,17 @@ namespace Sidebar
 		}
 		private void LoadPinnedTiles ()
 		{
-			var topList = new List<string> ();
-			var bottomList = new List<string> ();
-			if (xmlConfig?.Global != null)
-			{
-				topList = xmlConfig.Global.Get<List<string>> ("PinnedTiles", new List<string> ()) ?? new List<string> ();
-				bottomList = xmlConfig.Global.Get<List<string>> ("PinnedBottomTiles", new List<string> ()) ?? new List<string> ();
-			}
-			// 去重：先加载顶部表，底部表与之冲突的项丢弃
+			ConfigSection global = xmlConfig?.Global;
+			List<string> topList = null;
+			List<string> bottomList = null;
+			if (global != null && global.ContainsKey ("PinnedTiles"))
+				topList = global.Get<List<string>> ("PinnedTiles", new List<string> ()) ?? new List<string> ();
+			if (global != null && global.ContainsKey ("PinnedBottomTiles"))
+				bottomList = global.Get<List<string>> ("PinnedBottomTiles", new List<string> ()) ?? new List<string> ();
+			if (topList == null)
+				topList = DefaultConfig?.PinnedTiles?.ToList () ?? new List<string> ();
+			if (bottomList == null)
+				bottomList = DefaultConfig?.PinnedBottomTiles?.ToList () ?? new List<string> ();
 			var seen = new HashSet<string> (NormalizedStringComparer.Instance);
 			var dedupedTop = new List<string> ();
 			foreach (var t in topList)
@@ -504,38 +512,59 @@ namespace Sidebar
 		private void InitConfigValues ()
 		{
 			var settings = initConfig? ["Settings"];
+			SidebarConfig fallback = DefaultConfig;
+			SidebarDirection fallbackDirection = fallback?.Direction ?? SidebarDirection.Right;
+			_direction = fallbackDirection;
+			var gotted = settings?.GetKey ("Direction")?.ReadString (null)?.NNormalize ();
+			switch (gotted)
 			{
-				var gotted = settings?.GetKey ("Direction")?.ReadString ("right")?.NNormalize ();
-				switch (gotted)
-				{
-					case "left": _direction = SidebarDirection.Left; break;
-					default:
-					case "right": _direction = SidebarDirection.Right; break;
-				}
+				case "left": _direction = SidebarDirection.Left; break;
+				case "right": _direction = SidebarDirection.Right; break;
 			}
-			_width = settings?.GetKey ("Width")?.ReadDouble (150) ?? 150;
-			_overlapTaskbar = settings?.GetKey ("OverlapTaskbar")?.ReadBool (false) ?? false;
-			_screen = settings?.GetKey ("CurrentScreen")?.ReadString ("Primary") ?? "Primary";
-			_screenInst = ScreenExtraMethods.GetScreen (Screen);
-			_locked = settings?.GetKey ("Locked")?.ReadBool (false) ?? false;
-			_themeName = initConfig? ["Theme"]?.GetKey ("ThemeName").ReadString () ?? "";
-			_topmost = settings?.GetKey ("Topmost").ReadBool (false) ?? false;
-			_occupyWorkingArea = settings?.GetKey ("OccupyWorkingArea").ReadBool (false) ?? false;
-			_autorun = settings?.GetKey ("AutoRun").ReadBool (false) ?? false;
-			_canScroll = settings?.GetKey ("CanScroll").ReadBool (false) ?? false;
-			_isMinimum = settings?.GetKey ("IsMinimum").ReadBool (false) ?? false;
-			_forceTransparency = settings?.GetKey ("ForceTransparency").ReadBool (false) ?? false;
-			_firstRun = settings?.GetKey ("FirstRun").ReadBool (true) ?? true;
-			_autoupdate = settings?.GetKey ("AutoUpdate").ReadBool (false) ?? false;
-			_checkInterval = settings?.GetKey ("UpdateCheckInterval").ReadULong (_checkInterval) ?? _checkInterval;
+			double fallbackWidth = fallback?.Width ?? 150;
+			_width = settings?.GetKey ("Width")?.ReadDouble (fallbackWidth) ?? fallbackWidth;
+			bool fallbackOverlap = fallback?.OverlapTaskbar ?? false;
+			_overlapTaskbar = settings?.GetKey ("OverlapTaskbar")?.ReadBool (fallbackOverlap) ?? fallbackOverlap;
+			string fallbackScreen = ScreenHelper.NormalizeDeviceName (fallback?.Screen ?? "Primary");
+			if (fallbackScreen.Length == 0) fallbackScreen = "Primary";
+			string screen = ScreenHelper.NormalizeDeviceName (settings?.GetKey ("CurrentScreen")?.ReadString (fallbackScreen) ?? fallbackScreen);
+			_screen = screen.Length == 0 ? fallbackScreen : screen;
+			_screenInst = ScreenExtraMethods.GetScreen (_screen);
+			bool fallbackLocked = fallback?.Locked ?? false;
+			_locked = settings?.GetKey ("Locked")?.ReadBool (fallbackLocked) ?? fallbackLocked;
+			string fallbackTheme = fallback?.ThemeName ?? "";
+			_themeName = initConfig? ["Theme"]?.GetKey ("ThemeName").ReadString (fallbackTheme) ?? fallbackTheme;
+			if (string.IsNullOrWhiteSpace (_themeName)) _themeName = fallbackTheme;
+			bool fallbackTopmost = fallback?.Topmost ?? false;
+			_topmost = settings?.GetKey ("Topmost").ReadBool (fallbackTopmost) ?? fallbackTopmost;
+			bool fallbackOccupy = fallback?.OccupyWorkingArea ?? false;
+			_occupyWorkingArea = settings?.GetKey ("OccupyWorkingArea").ReadBool (fallbackOccupy) ?? fallbackOccupy;
+			bool fallbackAutoRun = fallback?.AutoRun ?? false;
+			_autorun = settings?.GetKey ("AutoRun").ReadBool (fallbackAutoRun) ?? fallbackAutoRun;
+			bool fallbackCanScroll = fallback?.CanScroll ?? false;
+			_canScroll = settings?.GetKey ("CanScroll").ReadBool (fallbackCanScroll) ?? fallbackCanScroll;
+			bool fallbackMinimum = fallback?.IsMinimum ?? false;
+			_isMinimum = settings?.GetKey ("IsMinimum").ReadBool (fallbackMinimum) ?? fallbackMinimum;
+			bool fallbackForceTransparency = fallback?.ForceTransparency ?? false;
+			_forceTransparency = settings?.GetKey ("ForceTransparency").ReadBool (fallbackForceTransparency) ?? fallbackForceTransparency;
+			bool fallbackFirstRun = fallback?.FirstRun ?? true;
+			_firstRun = settings?.GetKey ("FirstRun").ReadBool (fallbackFirstRun) ?? fallbackFirstRun;
+			bool fallbackAutoUpdate = fallback?.AutoCheckUpdate ?? false;
+			_autoupdate = settings?.GetKey ("AutoUpdate").ReadBool (fallbackAutoUpdate) ?? fallbackAutoUpdate;
+			ulong fallbackInterval = fallback?.UpdateCheckInterval ?? _checkInterval;
+			_checkInterval = settings?.GetKey ("UpdateCheckInterval").ReadULong (fallbackInterval) ?? fallbackInterval;
 		}
-		public SidebarConfig (InitConfig ini, XmlConfig xml)
+		public SidebarConfig (InitConfig ini, XmlConfig xml, SidebarConfig baseConfig = null)
 		{
 			initConfig = ini;
 			xmlConfig = xml;
+			DefaultConfig = baseConfig;
 			InitConfigValues ();
 		}
-		public SidebarConfig (IProgramFolder pf) : this (pf.InitConfig, pf.XmlConfig) { }
+		public SidebarConfig (InitConfig ini, XmlConfig xml, InitConfig defaultIni, XmlConfig defaultXml)
+			: this (ini, xml, defaultIni != null || defaultXml != null ? new SidebarConfig (defaultIni, defaultXml) : null) { }
+		public SidebarConfig (IProgramFolder pf, IProgramFolder df = null) : this (pf.InitConfig, pf.XmlConfig, df?.InitConfig, df?.XmlConfig) { }
+		public SidebarConfig (IProgramFolder pf, SidebarConfig dfconfig) : this (pf.InitConfig, pf.XmlConfig, dfconfig) { }
 	}
 	internal static class ObservableCollectionStringExtensions
 	{

@@ -32,7 +32,7 @@ namespace Sidebar
 		internal static ProgramFolder ProgramFolder { get; } = ProgramFolder.GlobalFolder;
 		internal static ProgramFolder CurrentUserFolder { get; } = ProgramFolder.CurrentUserFolder;
 		internal static SidebarConfig GlobalConfig { get; } = new SidebarConfig (ProgramFolder);
-		internal static SidebarConfig CurrentUserConfig { get; } = new SidebarConfig (CurrentUserFolder);
+		internal static SidebarConfig CurrentUserConfig { get; } = new SidebarConfig (CurrentUserFolder, GlobalConfig);
 		internal static TileManager TileMgr { get; } = new TileManager ();
 		internal static Mutex GlobalMutex = null;
 		internal const string AppIdentity = "WindowsModern.Sidebar!App";

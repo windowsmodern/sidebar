@@ -19,6 +19,8 @@
 	</Window.Triggers>
 	<Window.ContextMenu>
 		<ContextMenu Name="SidebarContextMenu">
+			<MenuItem Name="MenuItemStart" Click="MenuItemStart_Click" Header="{pst:StringResource SIDEBAR_CONTEXTMENU_START}"></MenuItem>
+			<Separator Name="SeparatorForItemStart"></Separator>
 			<MenuItem Name="MenuItemMinBar" Click="MenuItemMinBar_Click" Header="{pst:StringResource SIDEBAR_CONTEXTMENU_MINBAR}"></MenuItem>
 			<MenuItem Name="MenuItemProperties" Click="MenuItemProperties_Click" Header="{pst:StringResource SIDEBAR_CONTEXTMENU_PROP}"></MenuItem>
 			<MenuItem Name="MenuItemAddTiles" SubmenuOpened="MenuItemAddTiles_SubmenuOpened" Header="{pst:StringResource SIDEBAR_CONTEXTMENU_ADDTILE}">
@@ -51,7 +53,7 @@
 			<Control Name="TaskbarBackground" Style="{DynamicResource SidebarTaskbarTrayBackground}"></Control>
 			<DockPanel Name="TaskbarContent">
 				<Button Name="RestoreButton" Style="{DynamicResource SidebarMinRestoreButton}" Click="RestoreButton_Click">↑</Button>
-				<Button Name="AeroPeekButton" Style="{DynamicResource SidebarMinAeroPeekButton}" Click="AeroPeekButton_Click"></Button>
+				<Button Name="AeroPeekButton" MinWidth="8" Style="{DynamicResource SidebarMinAeroPeekButton}" Click="AeroPeekButton_Click"></Button>
 				<ItemsControl Name="TaskbarTiles" Style="{DynamicResource SidebarMinTaskbarTilesControl}"></ItemsControl>
 			</DockPanel>
 			<Control Name="TaskbarHighlight" Style="{DynamicResource SidebarTaskbarTrayHighlight}" IsHitTestVisible="False"></Control>

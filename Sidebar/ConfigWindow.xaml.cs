@@ -191,12 +191,15 @@ namespace Sidebar
 			};
 			items.AddRange (
 				System.Windows.Forms.Screen.AllScreens.Select (screen => {
+					// XP's Screen.DeviceName is padded with garbage after its NUL. Use the sanitized id for both the
+					// dropdown key (persisted config) and its displayed text, and query the friendly name from that id.
+					string deviceName = ScreenHelper.GetScreenDeviceName (screen);
 					string friendlyName = ScreenHelper.GetScreenFriendlyName (screen);
 					if (string.IsNullOrEmpty (friendlyName))
-						friendlyName = screen.DeviceName;
+						friendlyName = deviceName;
 					return new KeyValuePair<string, string> (
-						screen.DeviceName,  
-						$"{friendlyName} ({screen.DeviceName})"
+						deviceName,
+						$"{friendlyName} ({deviceName})"
 					);
 				})
 			);

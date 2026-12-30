@@ -50,6 +50,27 @@ namespace Sidebar
 			public int Bottom;
 		}
 		/// <summary>
+		/// Normalizes the GDI device name returned by WinForms. On Windows XP, Screen.DeviceName can contain garbage
+		/// characters after an embedded NUL; compare, display and persist only the valid ASCII device path prefix.
+		/// </summary>
+		public static string NormalizeDeviceName (string deviceName)
+		{
+			if (string.IsNullOrEmpty (deviceName)) return string.Empty;
+			int length = 0;
+			while (length < deviceName.Length)
+			{
+				char c = deviceName [length];
+				if (c <= 0x20 || c >= 0x7F) break;
+				length++;
+			}
+			return deviceName.Substring (0, length).Trim ();
+		}
+		/// <summary>Returns a clean device id suitable for configuration, display and ID lookup (never XP trailing garbage).</summary>
+		public static string GetScreenDeviceName (Screen screen)
+		{
+			return screen == null ? string.Empty : NormalizeDeviceName (screen.DeviceName);
+		}
+		/// <summary>
 		/// 获取指定窗口句柄所在的屏幕
 		/// </summary>
 		/// <param name="hwnd">窗口句柄</param>
@@ -89,12 +110,32 @@ namespace Sidebar
 
 			DISPLAY_DEVICE info = new DISPLAY_DEVICE ();
 			info.cb = Marshal.SizeOf (info);
-			string deviceName = screen.DeviceName;
+			string deviceName = GetScreenDeviceName (screen);
+			if (string.IsNullOrEmpty (deviceName)) return string.Empty;
 
-			if (EnumDisplayDevices (deviceName, 0, info, 0))
+			bool found = EnumDisplayDevices (deviceName, 0, info, 0);
+			if (!found)
+			{
+				// Windows XP rejects a concrete \\.\DISPLAYn path here (ERROR_BADKEY) but enumerating all adapters
+				// with lpDevice = null works and returns both DeviceName and the adapter description (DeviceString).
+				// Match the active adapter by sanitized device name so XP still gets a real friendly name.
+				for (int index = 0; index < 64; index++)
+				{
+					var adapter = new DISPLAY_DEVICE ();
+					adapter.cb = Marshal.SizeOf (typeof (DISPLAY_DEVICE));
+					if (!EnumDisplayDevices (null, index, adapter, 0)) break;
+					if (string.Equals (NormalizeDeviceName (adapter.DeviceName), deviceName, StringComparison.OrdinalIgnoreCase))
+					{
+						info = adapter;
+						found = true;
+						break;
+					}
+				}
+			}
+			if (found)
 			{
 				string name = info.DeviceString;
-				if (!string.IsNullOrEmpty (name))
+				if (name != null)
 				{
 					// 个别驱动可能不写 NUL 终止符，兜底裁剪
 					int nul = name.IndexOf ('\0');
@@ -107,13 +148,18 @@ namespace Sidebar
 		}
 		public static Screen GetScreenById (string screenId)
 		{
-			if (string.IsNullOrEmpty (screenId) || screenId == "Primary") return Screen.PrimaryScreen;
-			var match = Screen.AllScreens.FirstOrDefault (
-				s => s.DeviceName.Equals (screenId, StringComparison.OrdinalIgnoreCase));
+			string id = NormalizeDeviceName (screenId);
+			if (id.Length == 0 || id.Equals ("Primary", StringComparison.OrdinalIgnoreCase)) return Screen.PrimaryScreen;
+			var screens = Screen.AllScreens;
+			// Compare sanitized GDI paths. Never compare XP's raw Screen.DeviceName: it contains garbage after the
+			// terminating NUL and can never equal the clean id stored in configuration.
+			var match = screens.FirstOrDefault (
+				s => string.Equals (GetScreenDeviceName (s), id, StringComparison.OrdinalIgnoreCase));
 			if (match != null) return match;
-			foreach (var s in Screen.AllScreens)
+			foreach (var s in screens)
 			{
-				if (string.Equals (GetScreenFriendlyName (s), screenId, StringComparison.OrdinalIgnoreCase))
+				string friendly = GetScreenFriendlyName (s);
+				if (!string.IsNullOrEmpty (friendly) && string.Equals (friendly, id, StringComparison.OrdinalIgnoreCase))
 					return s;
 			}
 			return Screen.PrimaryScreen;
@@ -160,13 +206,16 @@ namespace Sidebar
 		public static int GetScreenDPI (Screen screen)
 		{
 			IntPtr hdc = IntPtr.Zero;
+			bool fromScreen = false;
 			try
 			{
-				string deviceName = screen.DeviceName;
+				string deviceName = GetScreenDeviceName (screen);
+				if (deviceName.Length == 0) return 0;
 				hdc = CreateDC (deviceName, null, null, IntPtr.Zero);
 				if (hdc == IntPtr.Zero)
 				{
 					hdc = GetDC (IntPtr.Zero);
+					fromScreen = true;
 				}
 				if (hdc == IntPtr.Zero) return 0;
 				int dpiX = GetDeviceCaps (hdc, LOGPIXELSX);
@@ -181,7 +230,7 @@ namespace Sidebar
 			{
 				if (hdc != IntPtr.Zero)
 				{
-					if (hdc == GetDC (IntPtr.Zero))
+					if (fromScreen)
 						ReleaseDC (IntPtr.Zero, hdc);
 					else
 						DeleteDC (hdc);
