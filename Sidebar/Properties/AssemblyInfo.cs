@@ -12,7 +12,7 @@ using System.Windows;
 [assembly: AssemblyConfiguration ("")]
 [assembly: AssemblyCompany ("Whistler (Windows Modern)")]
 [assembly: AssemblyProduct ("Sidebar")]
-[assembly: AssemblyCopyright ("Copyright © 2026 Whistler (Windows Modern). All rights reserved.")]
+[assembly: AssemblyCopyright ("Copyright © 2026-2027 Whistler (Windows Modern). All rights reserved.")]
 [assembly: AssemblyTrademark ("")]
 [assembly: AssemblyCulture ("")]
 

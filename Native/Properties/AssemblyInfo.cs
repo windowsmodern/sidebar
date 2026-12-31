@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 // 控制。更改这些特性值可修改
 // 与程序集关联的信息。
 [assembly: AssemblyTitle("Native")]
-[assembly: AssemblyDescription ("Native Functions for Sidebar and SDK")]
+[assembly: AssemblyDescription ("Native Library for Sidebar and SDK")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany ("Windows Modern")]
+[assembly: AssemblyCompany ("Whistler (Windows Modern)")]
 [assembly: AssemblyProduct("Native")]
-[assembly: AssemblyCopyright ("Copyright © 2026 Windows Modern. All rights reserved.")]
+[assembly: AssemblyCopyright ("Copyright © 2026-2027 Whistler (Windows Modern). All rights reserved.")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

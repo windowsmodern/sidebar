@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 // 控制。更改这些特性值可修改
 // 与程序集关联的信息。
 [assembly: AssemblyTitle ("Notification History Tile")]
-[assembly: AssemblyDescription("")]
+[assembly: AssemblyDescription ("Notification History Tile for Sidebar")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany ("Windows Modern")]
+[assembly: AssemblyCompany ("Whistler (Windows Modern)")]
 [assembly: AssemblyProduct("WindowsModern.NotificationHistoryTile")]
-[assembly: AssemblyCopyright ("Copyright © 2026")]
+[assembly: AssemblyCopyright ("Copyright © 2026-2027 Whistler (Windows Modern). All rights reserved.")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

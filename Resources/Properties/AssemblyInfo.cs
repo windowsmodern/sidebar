@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany ("Whistler (Windows Modern)")]
 [assembly: AssemblyProduct("Resources")]
-[assembly: AssemblyCopyright ("Copyright © 2026 Whistler (Windows Modern)")]
+[assembly: AssemblyCopyright ("Copyright © 2026-2027 Whistler (Windows Modern). All rights reserved.")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

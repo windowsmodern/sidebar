@@ -8,9 +8,9 @@ using System.Windows;
 // 与程序集关联的信息。
 [assembly: AssemblyTitle ("WindowsModern.SnowFall")]
 [assembly: AssemblyDescription ("Experimental snowfall overlay for the Sidebar Snowfall theme — a demonstration of how far a theme can go.")]
-[assembly: AssemblyCompany ("Windows Modern")]
-[assembly: AssemblyProduct ("Sidebar")]
-[assembly: AssemblyCopyright ("Copyright © 2026 Windows Modern. All rights reserved.")]
+[assembly: AssemblyCompany ("Whistler (Windows Modern)")]
+[assembly: AssemblyProduct ("ThemePlugin.SnowFall")]
+[assembly: AssemblyCopyright ("Copyright © 2026-2027 Whistler (Windows Modern). All rights reserved.")]
 [assembly: ThemeInfo (ResourceDictionaryLocation.None, ResourceDictionaryLocation.SourceAssembly)]
 
 //将 ComVisible 设置为 false 将使此程序集中的类型

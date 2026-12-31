@@ -8,9 +8,9 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle ("Tile SDK Compatible")]
 [assembly: AssemblyDescription ("Compatible with third-party Tile SDKs")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany ("Windows Modern")]
+[assembly: AssemblyCompany ("Whistler (Windows Modern)")]
 [assembly: AssemblyProduct("SDKCompatible")]
-[assembly: AssemblyCopyright ("Copyright © 2026 Windows Modern")]
+[assembly: AssemblyCopyright ("Copyright © 2026-2027 Whistler (Windows Modern). All rights reserved.")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

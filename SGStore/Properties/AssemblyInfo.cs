@@ -8,11 +8,11 @@ using System.Windows;
 // 控制。更改这些特性值可修改
 // 与程序集关联的信息。
 [assembly: AssemblyTitle ("SGStore")]
-[assembly: AssemblyDescription ("")]
+[assembly: AssemblyDescription ("Sidebar Gadget Store")]
 [assembly: AssemblyConfiguration ("")]
-[assembly: AssemblyCompany ("")]
+[assembly: AssemblyCompany ("Whistler (Windows Modern)")]
 [assembly: AssemblyProduct ("SGStore")]
-[assembly: AssemblyCopyright ("Copyright ©  2026")]
+[assembly: AssemblyCopyright ("Copyright © 2026-2027 Whistler (Windows Modern). All rights reserved.")]
 [assembly: AssemblyTrademark ("")]
 [assembly: AssemblyCulture ("")]
 

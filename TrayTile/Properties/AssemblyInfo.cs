@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 // 控制。更改这些特性值可修改
 // 与程序集关联的信息。
 [assembly: AssemblyTitle ("Tray Tile")]
-[assembly: AssemblyDescription("")]
+[assembly: AssemblyDescription ("Notification Area Tile for Sidebar")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany ("Windows Modern")]
+[assembly: AssemblyCompany ("Whistler (Windows Modern)")]
 [assembly: AssemblyProduct ("Tray Tile")]
-[assembly: AssemblyCopyright("Copyright ©  2026")]
+[assembly: AssemblyCopyright ("Copyright © 2026-2027 Whistler (Windows Modern). All rights reserved.")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
