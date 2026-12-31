@@ -24,9 +24,9 @@ This shuts down NotifyServer cleanly, and it is exactly what happens when the No
 
 ## Required Runtime Environment
 
-- Microsoft .NET Framework 4.0
-- Microsoft .NET Framework 3.0 (3.5 SP1)
-- ~~Microsoft Visual C++ 2015 Redistributable~~
+- [Microsoft .NET Framework 4.0](https://www.microsoft.com/en-us/download/details.aspx?id=17718)
+- [Microsoft .NET Framework 3.0 (3.5 SP1)](https://www.microsoft.com/en-us/download/details.aspx?id=25150)
+- ~~[Microsoft Visual C++ 2015 Redistributable](https://www.microsoft.com/en-us/download/details.aspx?id=48145)~~
 
 ## Release
 
@@ -36,7 +36,7 @@ Download the latest release from the Releases section.
 
 ## SDK
 
-Download: [Download SDK for Development](https://github.com/windowsmodern/sidebar/releases/tag/sdk2026.12.10)
+Download: [Download SDK for Development](https://github.com/windowsmodern/sidebar/releases?q=sdk&expanded=true)
 
 ## Acknowledgements
 
