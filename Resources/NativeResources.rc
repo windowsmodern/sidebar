@@ -1,0 +1,486 @@
+// Sidebar native string resources (RT_STRING).
+// Localized labels are also used by desktop.ini through Resources.dll resource IDs 101-106.
+// Default fallback is en-US (specific LCID 1033). Do not add a LANGUAGE 0x00,0x00 block: Vista always selects neutral resources and would ignore every localized block below.
+
+#include "resource.h"
+#pragma code_page(65001)
+
+// 01 zh-CN (LCID 2052, 0x0804)
+LANGUAGE 0x04, 0x02
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "边栏"
+    IDS_SGSTORE           "小工具商店"
+    IDS_SGPKGMGR          "包管理"
+    IDS_TILEMGR           "磁贴管理"
+    IDS_SGINSTALL         "安装小工具"
+    IDS_UNINSTALL         "卸载 边栏"
+END
+
+// 02 en-US (LCID 1033, 0x0409)
+LANGUAGE 0x09, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Sidebar"
+    IDS_SGSTORE           "Gadget Store"
+    IDS_SGPKGMGR          "Package Manager"
+    IDS_TILEMGR           "Tile Manager"
+    IDS_SGINSTALL         "Sidebar Gadget Installer"
+    IDS_UNINSTALL         "Uninstall Sidebar"
+END
+
+// 03 ar-SA (LCID 1025, 0x0401)
+LANGUAGE 0x01, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "الشريط الجانبي"
+    IDS_SGSTORE           "متجر أدوات الشريط الجانبي"
+    IDS_SGPKGMGR          "مدير حزم الأدوات"
+    IDS_TILEMGR           "مدير البلاطات"
+    IDS_SGINSTALL         "مثبت أدوات الشريط الجانبي"
+    IDS_UNINSTALL         "إلغاء تثبيت الشريط الجانبي"
+END
+
+// 04 bn-BD (LCID 2117, 0x0845)
+LANGUAGE 0x45, 0x02
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "সাইডবার"
+    IDS_SGSTORE           "সাইডবার গ্যাজেট স্টোর"
+    IDS_SGPKGMGR          "গ্যাজেট প্যাকেজ ম্যানেজার"
+    IDS_TILEMGR           "টাইল ম্যানেজার"
+    IDS_SGINSTALL         "সাইডবার গ্যাজেট ইনস্টলার"
+    IDS_UNINSTALL         "সাইডবার আনইনস্টল করুন"
+END
+
+// 05 cs-CZ (LCID 1029, 0x0405)
+LANGUAGE 0x05, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Postranní panel"
+    IDS_SGSTORE           "Obchod s gadgety postranního panelu"
+    IDS_SGPKGMGR          "Správce balíčků gadgetů"
+    IDS_TILEMGR           "Správce dlaždic"
+    IDS_SGINSTALL         "Instalátor gadgetů postranního panelu"
+    IDS_UNINSTALL         "Odinstalovat postranní panel"
+END
+
+// 06 de-de (LCID 1031, 0x0407)
+LANGUAGE 0x07, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Seitenleiste"
+    IDS_SGSTORE           "Sidebar-Gadget-Store"
+    IDS_SGPKGMGR          "Gadget-Paket-Manager"
+    IDS_TILEMGR           "Kachel-Manager"
+    IDS_SGINSTALL         "Sidebar-Gadget-Installer"
+    IDS_UNINSTALL         "Seitenleiste deinstallieren"
+END
+
+// 07 el-GR (LCID 1032, 0x0408)
+LANGUAGE 0x08, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Πλαϊνή γραμμή"
+    IDS_SGSTORE           "Κατάστημα γκάτζετ πλαϊνής γραμμής"
+    IDS_SGPKGMGR          "Διαχειριστής πακέτων γκάτζετ"
+    IDS_TILEMGR           "Διαχειριστής πλακιδίων"
+    IDS_SGINSTALL         "Πρόγραμμα εγκατάστασης γκάτζετ πλαϊνής γραμμής"
+    IDS_UNINSTALL         "Κατάργηση εγκατάστασης πλαϊνής γραμμής"
+END
+
+// 08 en-au (LCID 3081, 0x0C09)
+LANGUAGE 0x09, 0x03
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Sidebar"
+    IDS_SGSTORE           "Gadget Store"
+    IDS_SGPKGMGR          "Package Manager"
+    IDS_TILEMGR           "Tile Manager"
+    IDS_SGINSTALL         "Sidebar Gadget Installer"
+    IDS_UNINSTALL         "Uninstall Sidebar"
+END
+
+// 09 en-ca (LCID 4105, 0x1009)
+LANGUAGE 0x09, 0x04
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Sidebar"
+    IDS_SGSTORE           "Gadget Store"
+    IDS_SGPKGMGR          "Package Manager"
+    IDS_TILEMGR           "Tile Manager"
+    IDS_SGINSTALL         "Sidebar Gadget Installer"
+    IDS_UNINSTALL         "Uninstall Sidebar"
+END
+
+// 10 en-gb (LCID 2057, 0x0809)
+LANGUAGE 0x09, 0x02
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Sidebar"
+    IDS_SGSTORE           "Gadget Store"
+    IDS_SGPKGMGR          "Package Manager"
+    IDS_TILEMGR           "Tile Manager"
+    IDS_SGINSTALL         "Sidebar Gadget Installer"
+    IDS_UNINSTALL         "Uninstall Sidebar"
+END
+
+// 11 en-in (LCID 16393, 0x4009)
+LANGUAGE 0x09, 0x10
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Sidebar"
+    IDS_SGSTORE           "Gadget Store"
+    IDS_SGPKGMGR          "Package Manager"
+    IDS_TILEMGR           "Tile Manager"
+    IDS_SGINSTALL         "Sidebar Gadget Installer"
+    IDS_UNINSTALL         "Uninstall Sidebar"
+END
+
+// 12 es-es (LCID 3082, 0x0C0A)
+LANGUAGE 0x0A, 0x03
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Barra lateral"
+    IDS_SGSTORE           "Tienda de gadgets de barra lateral"
+    IDS_SGPKGMGR          "Administrador de paquetes de gadgets"
+    IDS_TILEMGR           "Administrador de mosaicos"
+    IDS_SGINSTALL         "Instalador de gadgets de barra lateral"
+    IDS_UNINSTALL         "Desinstalar Barra lateral"
+END
+
+// 13 es-MX (LCID 2058, 0x080A)
+LANGUAGE 0x0A, 0x02
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Barra lateral"
+    IDS_SGSTORE           "Tienda de gadgets de barra lateral"
+    IDS_SGPKGMGR          "Administrador de paquetes de gadgets"
+    IDS_TILEMGR           "Administrador de mosaicos"
+    IDS_SGINSTALL         "Instalador de gadgets de barra lateral"
+    IDS_UNINSTALL         "Desinstalar Barra lateral"
+END
+
+// 14 fa-IR (LCID 1065, 0x0429)
+LANGUAGE 0x29, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "نوار کناری"
+    IDS_SGSTORE           "فروشگاه ابزارک نوار کناری"
+    IDS_SGPKGMGR          "مدیر بسته‌های ابزارک"
+    IDS_TILEMGR           "مدیر کاشی‌ها"
+    IDS_SGINSTALL         "نصب‌کننده ابزارک نوار کناری"
+    IDS_UNINSTALL         "حذف نصب نوار کناری"
+END
+
+// 15 fil-PH (LCID 1124, 0x0464)
+LANGUAGE 0x64, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Sidebar"
+    IDS_SGSTORE           "Sidebar Gadget Store"
+    IDS_SGPKGMGR          "Tagapamahala ng Package ng Gadget"
+    IDS_TILEMGR           "Tagapamahala ng Tile"
+    IDS_SGINSTALL         "Tagapag-install ng Sidebar Gadget"
+    IDS_UNINSTALL         "I-uninstall ang Sidebar"
+END
+
+// 16 fr-ca (LCID 3084, 0x0C0C)
+LANGUAGE 0x0C, 0x03
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Barre latérale"
+    IDS_SGSTORE           "Magasin de gadgets de barre latérale"
+    IDS_SGPKGMGR          "Gestionnaire de packages de gadgets"
+    IDS_TILEMGR           "Gestionnaire de tuiles"
+    IDS_SGINSTALL         "Installeur de gadgets de barre latérale"
+    IDS_UNINSTALL         "Désinstaller la barre latérale"
+END
+
+// 17 fr-fr (LCID 1036, 0x040C)
+LANGUAGE 0x0C, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Barre latérale"
+    IDS_SGSTORE           "Magasin de gadgets de barre latérale"
+    IDS_SGPKGMGR          "Gestionnaire de packages de gadgets"
+    IDS_TILEMGR           "Gestionnaire de tuiles"
+    IDS_SGINSTALL         "Installeur de gadgets de barre latérale"
+    IDS_UNINSTALL         "Désinstaller la barre latérale"
+END
+
+// 18 fr-mc (LCID 6156, 0x180C)
+LANGUAGE 0x0C, 0x06
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Barre latérale"
+    IDS_SGSTORE           "Magasin de gadgets de barre latérale"
+    IDS_SGPKGMGR          "Gestionnaire de packages de gadgets"
+    IDS_TILEMGR           "Gestionnaire de tuiles"
+    IDS_SGINSTALL         "Installeur de gadgets de barre latérale"
+    IDS_UNINSTALL         "Désinstaller la barre latérale"
+END
+
+// 19 he-IL (LCID 1037, 0x040D)
+LANGUAGE 0x0D, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "סרגל צד"
+    IDS_SGSTORE           "חנות גאדג'טים לסרגל צד"
+    IDS_SGPKGMGR          "מנהל חבילות גאדג'טים"
+    IDS_TILEMGR           "מנהל אריחים"
+    IDS_SGINSTALL         "מתקין גאדג'טים לסרגל צד"
+    IDS_UNINSTALL         "הסר את ההתקנה של סרגל הצד"
+END
+
+// 20 hi-IN (LCID 1081, 0x0439)
+LANGUAGE 0x39, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "साइडबार"
+    IDS_SGSTORE           "साइडबार गैजेट स्टोर"
+    IDS_SGPKGMGR          "गैजेट पैकेज प्रबंधक"
+    IDS_TILEMGR           "टाइल प्रबंधक"
+    IDS_SGINSTALL         "साइडबार गैजेट इंस्टॉलर"
+    IDS_UNINSTALL         "साइडबार को अनइंस्टॉल करें"
+END
+
+// 21 hu-HU (LCID 1038, 0x040E)
+LANGUAGE 0x0E, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Oldalsáv"
+    IDS_SGSTORE           "Oldalsáv kütyü bolt"
+    IDS_SGPKGMGR          "Kütyücsomag-kezelő"
+    IDS_TILEMGR           "Csempekezelő"
+    IDS_SGINSTALL         "Oldalsáv kütyü telepítő"
+    IDS_UNINSTALL         "Oldalsáv eltávolítása"
+END
+
+// 22 id-ID (LCID 1057, 0x0421)
+LANGUAGE 0x21, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Bilah Samping"
+    IDS_SGSTORE           "Toko Gadget Sidebar"
+    IDS_SGPKGMGR          "Manajer Paket Gadget"
+    IDS_TILEMGR           "Manajer Ubin"
+    IDS_SGINSTALL         "Pemasang Gadget Sidebar"
+    IDS_UNINSTALL         "Hapus Instalan Sidebar"
+END
+
+// 23 it-it (LCID 1040, 0x0410)
+LANGUAGE 0x10, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Barra laterale"
+    IDS_SGSTORE           "Negozio gadget barra laterale"
+    IDS_SGPKGMGR          "Gestore pacchetti gadget"
+    IDS_TILEMGR           "Gestore riquadri"
+    IDS_SGINSTALL         "Programma di installazione gadget barra laterale"
+    IDS_UNINSTALL         "Disinstalla Barra laterale"
+END
+
+// 24 ja-jp (LCID 1041, 0x0411)
+LANGUAGE 0x11, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "サイドバー"
+    IDS_SGSTORE           "サイドバー ガジェット ストア"
+    IDS_SGPKGMGR          "ガジェット パッケージ マネージャー"
+    IDS_TILEMGR           "タイルマネージャー"
+    IDS_SGINSTALL         "サイドバー ガジェット インストーラー"
+    IDS_UNINSTALL         "サイドバーをアンインストール"
+END
+
+// 25 ko-KR (LCID 1042, 0x0412)
+LANGUAGE 0x12, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "사이드바"
+    IDS_SGSTORE           "사이드바 가젯 스토어"
+    IDS_SGPKGMGR          "가젯 패키지 관리자"
+    IDS_TILEMGR           "타일 관리자"
+    IDS_SGINSTALL         "사이드바 가젯 설치 프로그램"
+    IDS_UNINSTALL         "사이드바 제거"
+END
+
+// 26 nl-NL (LCID 1043, 0x0413)
+LANGUAGE 0x13, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Zijbalk"
+    IDS_SGSTORE           "Zijbalk-gadgetwinkel"
+    IDS_SGPKGMGR          "Gadget-pakketbeheer"
+    IDS_TILEMGR           "Tegelbeheer"
+    IDS_SGINSTALL         "Zijbalk-gadgetinstallatieprogramma"
+    IDS_UNINSTALL         "Zijbalk verwijderen"
+END
+
+// 27 pl-PL (LCID 1045, 0x0415)
+LANGUAGE 0x15, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Pasek boczny"
+    IDS_SGSTORE           "Sklep z gadżetami paska bocznego"
+    IDS_SGPKGMGR          "Menedżer pakietów gadżetów"
+    IDS_TILEMGR           "Menedżer kafelków"
+    IDS_SGINSTALL         "Instalator gadżetów paska bocznego"
+    IDS_UNINSTALL         "Odinstaluj pasek boczny"
+END
+
+// 28 pt-br (LCID 1046, 0x0416)
+LANGUAGE 0x16, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Barra lateral"
+    IDS_SGSTORE           "Loja de gadgets da barra lateral"
+    IDS_SGPKGMGR          "Gerenciador de pacotes de gadgets"
+    IDS_TILEMGR           "Gerenciador de tiles"
+    IDS_SGINSTALL         "Instalador de gadgets da barra lateral"
+    IDS_UNINSTALL         "Desinstalar Barra lateral"
+END
+
+// 29 pt-PT (LCID 2070, 0x0816)
+LANGUAGE 0x16, 0x02
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Barra lateral"
+    IDS_SGSTORE           "Loja de gadgets da barra lateral"
+    IDS_SGPKGMGR          "Gestor de pacotes de gadgets"
+    IDS_TILEMGR           "Gestor de tiles"
+    IDS_SGINSTALL         "Instalador de gadgets da barra lateral"
+    IDS_UNINSTALL         "Desinstalar Barra lateral"
+END
+
+// 30 ro-RO (LCID 1048, 0x0418)
+LANGUAGE 0x18, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Bară laterală"
+    IDS_SGSTORE           "Magazin gadget-uri bară laterală"
+    IDS_SGPKGMGR          "Manager pachete gadget-uri"
+    IDS_TILEMGR           "Manager plăci"
+    IDS_SGINSTALL         "Instalator gadget-uri bară laterală"
+    IDS_UNINSTALL         "Dezinstalați Bară laterală"
+END
+
+// 31 ru-RU (LCID 1049, 0x0419)
+LANGUAGE 0x19, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Боковая панель"
+    IDS_SGSTORE           "Магазин гаджетов для боковой панели"
+    IDS_SGPKGMGR          "Диспетчер пакетов гаджетов"
+    IDS_TILEMGR           "Менеджер плиток"
+    IDS_SGINSTALL         "Установщик гаджетов для боковой панели"
+    IDS_UNINSTALL         "Удалить боковую панель"
+END
+
+// 32 sv-SE (LCID 1053, 0x041D)
+LANGUAGE 0x1D, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Sidofält"
+    IDS_SGSTORE           "Sidofältsgadgetbutik"
+    IDS_SGPKGMGR          "Gadgetpakethanterare"
+    IDS_TILEMGR           "Panelhanterare"
+    IDS_SGINSTALL         "Installationsprogram för sidofältsgadget"
+    IDS_UNINSTALL         "Avinstallera Sidofält"
+END
+
+// 33 th-TH (LCID 1054, 0x041E)
+LANGUAGE 0x1E, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "แถบด้านข้าง"
+    IDS_SGSTORE           "ร้านค้าแกดเจ็ตแถบด้านข้าง"
+    IDS_SGPKGMGR          "ตัวจัดการแพ็กเกจแกดเจ็ต"
+    IDS_TILEMGR           "ตัวจัดการไทล์"
+    IDS_SGINSTALL         "ตัวติดตั้งแกดเจ็ตแถบด้านข้าง"
+    IDS_UNINSTALL         "ถอนการติดตั้งแถบด้านข้าง"
+END
+
+// 34 tr-TR (LCID 1055, 0x041F)
+LANGUAGE 0x1F, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Kenar Çubuğu"
+    IDS_SGSTORE           "Kenar Çubuğu Aracı Mağazası"
+    IDS_SGPKGMGR          "Aracı Paketi Yöneticisi"
+    IDS_TILEMGR           "Döşeme Yöneticisi"
+    IDS_SGINSTALL         "Kenar Çubuğu Aracı Yükleyicisi"
+    IDS_UNINSTALL         "Kenar Çubuğunu Kaldır"
+END
+
+// 35 uk-UA (LCID 1058, 0x0422)
+LANGUAGE 0x22, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Бічна панель"
+    IDS_SGSTORE           "Магазин гаджетів бічної панелі"
+    IDS_SGPKGMGR          "Диспетчер пакетів гаджетів"
+    IDS_TILEMGR           "Менеджер плиток"
+    IDS_SGINSTALL         "Інсталятор гаджетів бічної панелі"
+    IDS_UNINSTALL         "Видалити бічну панель"
+END
+
+// 36 vi-VN (LCID 1066, 0x042A)
+LANGUAGE 0x2A, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "Thanh bên"
+    IDS_SGSTORE           "Cửa hàng tiện ích thanh bên"
+    IDS_SGPKGMGR          "Trình quản lý gói tiện ích"
+    IDS_TILEMGR           "Trình quản lý ô"
+    IDS_SGINSTALL         "Trình cài đặt tiện ích thanh bên"
+    IDS_UNINSTALL         "Gỡ cài đặt Thanh bên"
+END
+
+// 37 zh-Hans (LCID 4, 0x0004)
+LANGUAGE 0x04, 0x00
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "边栏"
+    IDS_SGSTORE           "小工具商店"
+    IDS_SGPKGMGR          "包管理"
+    IDS_TILEMGR           "磁贴管理"
+    IDS_SGINSTALL         "安装小工具"
+    IDS_UNINSTALL         "卸载 边栏"
+END
+
+// 38 zh-HK (LCID 3076, 0x0C04)
+LANGUAGE 0x04, 0x03
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "側邊欄"
+    IDS_SGSTORE           "小工具商店"
+    IDS_SGPKGMGR          "包管理"
+    IDS_TILEMGR           "磁貼管理"
+    IDS_SGINSTALL         "安裝小工具"
+    IDS_UNINSTALL         "解除安裝 側邊欄"
+END
+
+// 39 zh-TW (LCID 1028, 0x0404)
+LANGUAGE 0x04, 0x01
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "側邊欄"
+    IDS_SGSTORE           "小工具商店"
+    IDS_SGPKGMGR          "包管理"
+    IDS_TILEMGR           "磁貼管理"
+    IDS_SGINSTALL         "安裝小工具"
+    IDS_UNINSTALL         "解除安裝 側邊欄"
+END
+
+// 40 zh-Hant (LCID 31748, 0x7C04)
+LANGUAGE 0x04, 0x1F
+STRINGTABLE
+BEGIN
+    IDS_SIDEBAR           "側邊欄"
+    IDS_SGSTORE           "小工具商店"
+    IDS_SGPKGMGR          "包管理"
+    IDS_TILEMGR           "磁貼管理"
+    IDS_SGINSTALL         "安裝小工具"
+    IDS_UNINSTALL         "解除安裝 側邊欄"
+END

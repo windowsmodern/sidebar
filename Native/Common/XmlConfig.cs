@@ -121,7 +121,7 @@ namespace Sidebar
 					{
 						child = new XElement ("Section", new XAttribute ("name", name));
 						_root.Add (child);
-						if (_saveHandler != null) _saveHandler ();
+						// Structural reads are kept in memory only; the file is persisted by the next actual write.
 					}
 				}
 			}
@@ -303,15 +303,15 @@ namespace Sidebar
 			else
 				_filePath = path;
 
-			LoadOrCreate ();
+			LoadOrInitialize ();
 		}
 
-		private void LoadOrCreate ()
+		/// <summary>
+		/// Loads an existing file, or prepares an in-memory skeleton when it does not exist.
+		/// No directory or file is created here: the first actual write calls Save.
+		/// </summary>
+		private void LoadOrInitialize ()
 		{
-			string dir = Path.GetDirectoryName (_filePath);
-			if (!string.IsNullOrEmpty (dir) && !Directory.Exists (dir))
-				Directory.CreateDirectory (dir);
-
 			if (File.Exists (_filePath))
 			{
 				_doc = XDocument.Load (_filePath);
@@ -324,14 +324,17 @@ namespace Sidebar
 						new XElement ("Section", new XAttribute ("name", "Users"))
 					)
 				);
-				Save ();
 			}
 		}
 
+		/// <summary>Persists the document, creating its parent directory on first real write.</summary>
 		private void Save ()
 		{
 			lock (_instanceLock)
 			{
+				string dir = Path.GetDirectoryName (_filePath);
+				if (!string.IsNullOrEmpty (dir) && !Directory.Exists (dir))
+					Directory.CreateDirectory (dir);
 				_doc.Save (_filePath);
 			}
 		}
@@ -366,7 +369,7 @@ namespace Sidebar
 							{
 								child = new XElement ("Section", new XAttribute ("name", parts [i]));
 								current.Add (child);
-								Save ();
+								// Defer disk creation until a setting or section is explicitly modified.
 							}
 						}
 					}

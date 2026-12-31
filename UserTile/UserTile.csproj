@@ -58,6 +58,8 @@
       <DependentUpon>TilePanel.xaml</DependentUpon>
     </Compile>
     <Compile Include="User.cs" />
+    <Compile Include="UserPictureResolver.cs" />
+    <Compile Include="UserSwitchHelper.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Native\Native.csproj">

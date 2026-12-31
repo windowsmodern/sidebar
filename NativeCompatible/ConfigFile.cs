@@ -845,7 +845,7 @@ namespace Sidebar.NativeCompatible
 						child = _root.OwnerDocument.CreateElement ("Section");
 						child.SetAttribute ("name", name);
 						_root.AppendChild (child);
-						if (_saveHandler != null) _saveHandler ();
+						// Structural reads are kept in memory only; the file is persisted by the next actual write.
 					}
 				}
 			}
@@ -1040,15 +1040,15 @@ namespace Sidebar.NativeCompatible
 			else
 				_filePath = path;
 
-			LoadOrCreate ();
+			LoadOrInitialize ();
 		}
 
-		private void LoadOrCreate ()
+		/// <summary>
+		/// Loads an existing file, or prepares an in-memory skeleton when it does not exist.
+		/// No directory or file is created here: the first actual write calls Save.
+		/// </summary>
+		private void LoadOrInitialize ()
 		{
-			string dir = Path.GetDirectoryName (_filePath);
-			if (!string.IsNullOrEmpty (dir) && !Directory.Exists (dir))
-				Directory.CreateDirectory (dir);
-
 			if (File.Exists (_filePath))
 			{
 				_doc = new XmlDocument ();
@@ -1067,15 +1067,17 @@ namespace Sidebar.NativeCompatible
 				XmlElement usersSection = _doc.CreateElement ("Section");
 				usersSection.SetAttribute ("name", "Users");
 				root.AppendChild (usersSection);
-
-				Save ();
 			}
 		}
 
+		/// <summary>Persists the document, creating its parent directory on first real write.</summary>
 		private void Save ()
 		{
 			lock (_instanceLock)
 			{
+				string dir = Path.GetDirectoryName (_filePath);
+				if (!string.IsNullOrEmpty (dir) && !Directory.Exists (dir))
+					Directory.CreateDirectory (dir);
 				_doc.Save (_filePath);
 			}
 		}
@@ -1109,7 +1111,7 @@ namespace Sidebar.NativeCompatible
 								child = _doc.CreateElement ("Section");
 								child.SetAttribute ("name", parts [i]);
 								current.AppendChild (child);
-								Save ();
+								// Defer disk creation until a setting or section is explicitly modified.
 							}
 						}
 					}

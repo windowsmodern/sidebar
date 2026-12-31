@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{2804BF24-A0AB-4C06-80D8-14CCBB262398}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>Sidebar</RootNamespace>
+    <AssemblyName>Resources</AssemblyName>
+    <TargetFrameworkVersion>v4.0</TargetFrameworkVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <FileAlignment>512</FileAlignment>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>..\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>..\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="NativeResources.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+
+  <!-- Compile NativeResources.rc to an architecture-neutral .res and embed it in this AnyCPU assembly. -->
+  <PropertyGroup>
+    <WindowsSdk71AInstallFolder Condition="'$(WindowsSdk71AInstallFolder)' == ''">$(Registry:HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Microsoft SDKs\Windows\v7.1A@InstallationFolder)</WindowsSdk71AInstallFolder>
+    <WindowsSdk71AInstallFolder Condition="'$(WindowsSdk71AInstallFolder)' == ''">$(Registry:HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Microsoft SDKs\Windows\v7.1A@InstallationFolder)</WindowsSdk71AInstallFolder>
+    <RcTool Condition="'$(RcTool)' == '' and '$(WindowsSdk71AInstallFolder)' != '' and Exists('$(WindowsSdk71AInstallFolder)Bin\rc.exe')">$(WindowsSdk71AInstallFolder)Bin\rc.exe</RcTool>
+    <NativeResourceFile>$(MSBuildProjectDirectory)\NativeResources.rc</NativeResourceFile>
+    <NativeResourceOutput>$(IntermediateOutputPath)NativeResources.res</NativeResourceOutput>
+    <Win32Resource>$(NativeResourceOutput)</Win32Resource>
+  </PropertyGroup>
+  <ItemGroup>
+    <NativeResourceInput Include="NativeResources.rc" />
+    <NativeResourceInput Include="resource.h" />
+    <NativeResourceInput Include="Icons\**\*" />
+    <None Include="NativeResources.rc" />
+    <None Include="resource.h" />
+    <None Include="Icons\**\*" />
+  </ItemGroup>
+  <Target Name="CompileNativeResources" BeforeTargets="CoreCompile" Inputs="@(NativeResourceInput)" Outputs="$(NativeResourceOutput)">
+    <Error Condition="'$(RcTool)' == '' or !Exists('$(RcTool)')" Text="rc.exe was not found. Set the RcTool MSBuild property to rc.exe from a Windows SDK." />
+    <MakeDir Directories="$(IntermediateOutputPath)" Condition="!Exists('$(IntermediateOutputPath)')" />
+    <Exec Command="&quot;$(RcTool)&quot; /nologo /c65001 /d &quot;UNICODE&quot; /d &quot;_UNICODE&quot; /fo &quot;$(NativeResourceOutput)&quot; &quot;$(NativeResourceFile)&quot;" />
+  </Target>
+  <Target Name="CleanNativeResources" AfterTargets="Clean">
+    <Delete Files="$(NativeResourceOutput)" />
+  </Target>
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+  -->
+</Project>

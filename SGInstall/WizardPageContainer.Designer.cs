@@ -80,11 +80,12 @@
 			// buttonCancel
 			// 
 			this.buttonCancel.AutoSize = true;
-			this.buttonCancel.Location = new System.Drawing.Point(418, 10);
+			this.buttonCancel.Location = new System.Drawing.Point(413, 10);
 			this.buttonCancel.Margin = new System.Windows.Forms.Padding(20, 10, 20, 3);
 			this.buttonCancel.MinimumSize = new System.Drawing.Size(80, 28);
 			this.buttonCancel.Name = "buttonCancel";
-			this.buttonCancel.Size = new System.Drawing.Size(80, 28);
+			this.buttonCancel.Padding = new System.Windows.Forms.Padding(10, 2, 10, 2);
+			this.buttonCancel.Size = new System.Drawing.Size(85, 30);
 			this.buttonCancel.TabIndex = 2;
 			this.buttonCancel.Text = "Cancel";
 			this.buttonCancel.UseVisualStyleBackColor = true;
@@ -93,11 +94,12 @@
 			// buttonNext
 			// 
 			this.buttonNext.AutoSize = true;
-			this.buttonNext.Location = new System.Drawing.Point(315, 10);
+			this.buttonNext.Location = new System.Drawing.Point(310, 10);
 			this.buttonNext.Margin = new System.Windows.Forms.Padding(10, 10, 3, 3);
 			this.buttonNext.MinimumSize = new System.Drawing.Size(80, 28);
 			this.buttonNext.Name = "buttonNext";
-			this.buttonNext.Size = new System.Drawing.Size(80, 28);
+			this.buttonNext.Padding = new System.Windows.Forms.Padding(10, 2, 10, 2);
+			this.buttonNext.Size = new System.Drawing.Size(80, 30);
 			this.buttonNext.TabIndex = 1;
 			this.buttonNext.Text = "Next";
 			this.buttonNext.UseVisualStyleBackColor = true;
@@ -106,11 +108,12 @@
 			// buttonBack
 			// 
 			this.buttonBack.AutoSize = true;
-			this.buttonBack.Location = new System.Drawing.Point(222, 10);
+			this.buttonBack.Location = new System.Drawing.Point(217, 10);
 			this.buttonBack.Margin = new System.Windows.Forms.Padding(10, 10, 3, 3);
 			this.buttonBack.MinimumSize = new System.Drawing.Size(80, 28);
 			this.buttonBack.Name = "buttonBack";
-			this.buttonBack.Size = new System.Drawing.Size(80, 28);
+			this.buttonBack.Padding = new System.Windows.Forms.Padding(10, 2, 10, 2);
+			this.buttonBack.Size = new System.Drawing.Size(80, 30);
 			this.buttonBack.TabIndex = 0;
 			this.buttonBack.Text = "Back";
 			this.buttonBack.UseVisualStyleBackColor = true;
@@ -118,8 +121,8 @@
 			// 
 			// WizardPageContainer
 			// 
-			this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
-			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			this.AutoScaleDimensions = new System.Drawing.SizeF(120F, 120F);
+			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			this.Controls.Add(this.tableLayoutPanel1);
 			this.Name = "WizardPageContainer";
 			this.Size = new System.Drawing.Size(518, 372);

@@ -97,11 +97,16 @@
 					</DockPanel>
 					<TextBlock Name="LabelInstalledThemes" DockPanel.Dock="Top" Margin="0,0,0,5">Installed Themes: </TextBlock>
 					<StackPanel DockPanel.Dock="Bottom" Orientation="Vertical">
-						<CheckBox Name="InputThemeForceOptions">Enable Force Theme Options</CheckBox>
+						<StackPanel.Resources>
+							<Style TargetType="CheckBox">
+								<Setter Property="Margin" Value="0,3"></Setter>
+							</Style>
+						</StackPanel.Resources>
+						<CheckBox Name="InputThemeForceOptions" Margin="0,5,0,2.5">Enable Force Theme Options</CheckBox>
 						<CheckBox Name="InputThemeForceOptionsEnableBlur">Enable Aero</CheckBox>
 						<CheckBox Name="InputThemeForceOptionsEnableFlyoutBlur">Enable Aero for flyout</CheckBox>
 						<CheckBox Name="InputThemeForceOptionsEnableDragWndBlur">Enable Aero for drag window</CheckBox>
-						<CheckBox Name="InputThemeForceOptionsEnableNotificationBlur">Enable Aero for notification</CheckBox>
+						<CheckBox Name="InputThemeForceOptionsEnableNotificationBlur" Margin="0,2.5,0,0">Enable Aero for notification</CheckBox>
 					</StackPanel>
 					<ListBox Name="ListTheme" SelectionChanged="ListTheme_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 						<ListBox.ItemTemplate>

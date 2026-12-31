@@ -40,73 +40,21 @@ namespace WindowsModern.UserTile
 		}
 		public void UpdateUserInfo ()
 		{
+			BitmapImage img = null;
 			try
 			{
-				var imgPath = UserUtils.GetAccountPicturePath ();
-				BitmapImage img = new BitmapImage ();
-				img.BeginInit ();
-				if (string.IsNullOrWhiteSpace (imgPath))
-				{
-					byte [] pictureBytes = UserInformation.AccountPicture;
-					if (pictureBytes != null && pictureBytes.Length > 0)
-					{
-						using (MemoryStream stream = new MemoryStream (pictureBytes))
-						{
-							img.StreamSource = stream;
-							img.CacheOption = BitmapCacheOption.OnLoad;
-						}
-					}
-				}
-				else
-				{
-					img.UriSource = new Uri (imgPath, UriKind.RelativeOrAbsolute);
-				}
-				img.EndInit ();
-				if (img.CanFreeze) img.Freeze ();
-				userImage = img;
+				img = CreateBitmapFromBytes (UserUtils.GetAccountPictureBytes ());
 			}
-			catch (Exception e)
+			catch { }
+			if (img == null)
 			{
 				try
 				{
-					var imgPath = UserUtils.GetAccountPicturePath ();
-					BitmapImage img = new BitmapImage ();
-					img.BeginInit ();
-					var currUser = System.Security.Principal.WindowsIdentity.GetCurrent ();
-					var isguest = currUser.IsGuest;
-					var userfilename = isguest ? "guest" : "user";
-					var dfltImg = System.IO.Path.Combine (Environment.GetFolderPath (Environment.SpecialFolder.CommonApplicationData), @"Microsoft\User Account Pictures\" + (isguest ? "guest" : UserUtils.GetUserName ()) + ".bmp");
-					if (!File.Exists (dfltImg))
-					{
-						dfltImg = System.IO.Path.Combine (Environment.GetFolderPath (Environment.SpecialFolder.CommonApplicationData), @"Microsoft\User Account Pictures\" + (isguest ? "guest" : UserUtils.GetUserName ()) + ".png");
-					}
-					if (!File.Exists (dfltImg))
-					{
-						dfltImg = System.IO.Path.Combine (Environment.GetFolderPath (Environment.SpecialFolder.CommonApplicationData), @"Microsoft\User Account Pictures\" + (isguest ? "guest" : UserUtils.GetUserName ()) + ".jpg");
-					}
-					if (!File.Exists (dfltImg))
-					{
-						dfltImg = System.IO.Path.Combine (Environment.GetFolderPath (Environment.SpecialFolder.CommonApplicationData), @"Microsoft\User Account Pictures\" + userfilename + ".png");
-					}
-					if (!File.Exists (dfltImg))
-					{
-						dfltImg = System.IO.Path.Combine (Environment.GetFolderPath (Environment.SpecialFolder.CommonApplicationData), @"Microsoft\User Account Pictures\" + userfilename + ".bmp");
-					}
-					if (!File.Exists (dfltImg))
-					{
-						dfltImg = System.IO.Path.Combine (Environment.GetFolderPath (Environment.SpecialFolder.CommonApplicationData), @"Microsoft\User Account Pictures\" + userfilename + ".bmp");
-					}
-					if (!File.Exists (dfltImg))
-					{
-						dfltImg = System.IO.Path.Combine (Environment.GetFolderPath (Environment.SpecialFolder.CommonApplicationData), @"Microsoft\User Account Pictures\" + userfilename + ".jpg");
-					}
-					img.UriSource = new Uri (dfltImg, UriKind.RelativeOrAbsolute);
-					img.EndInit ();
-					if (img.CanFreeze) img.Freeze ();
-					userImage = img;
+					img = CreateBitmapFromFile (FindStockUserPicture ());
 				}
 				catch { }
 			}
+			userImage = img;
 		}
 		public void UpdateUserDisplay ()
 		{
@@ -140,76 +88,57 @@ namespace WindowsModern.UserTile
 		/// <summary>
 		/// 加载用户头像信息，并更新 _imageIdentifier（仅当成功加载时）
 		/// </summary>
+		/// <summary>
+		/// Loads the persistent account picture (including Vista/7 contact-embedded tiles), or the stock artwork.
+		/// Only assigns the new identifier when an image was actually decoded.
+		/// </summary>
 		public void UpdateUserInfoDiffer ()
 		{
 			bool loaded = false;
 			string newIdentifier = null;
+			BitmapImage img = null;
 			try
 			{
-				var imgPath = UserUtils.GetAccountPicturePath ();
-				BitmapImage img = new BitmapImage ();
-				img.BeginInit ();
-				if (string.IsNullOrWhiteSpace (imgPath))
+				byte [] pictureBytes = UserUtils.GetAccountPictureBytes ();
+				if (pictureBytes != null && pictureBytes.Length > 0)
 				{
-					byte [] pictureBytes = UserInformation.AccountPicture;
-					if (pictureBytes != null && pictureBytes.Length > 0)
-					{
-						using (MemoryStream stream = new MemoryStream (pictureBytes))
-						{
-							img.StreamSource = stream;
-							img.CacheOption = BitmapCacheOption.OnLoad;
-						}
-						newIdentifier = ComputeHash (pictureBytes);
-						loaded = true;
-					}
+					img = CreateBitmapFromBytes (pictureBytes);
+					newIdentifier = ComputeHash (pictureBytes);
 				}
 				else
 				{
-					img.UriSource = new Uri (imgPath, UriKind.RelativeOrAbsolute);
-					newIdentifier = imgPath + "_" + File.GetLastWriteTime (imgPath).Ticks.ToString ();
-					loaded = true;
+					string imgPath = UserUtils.GetAccountPicturePath ();
+					if (!string.IsNullOrWhiteSpace (imgPath))
+					{
+						img = CreateBitmapFromFile (imgPath);
+						if (img != null)
+							newIdentifier = imgPath + "_" + File.GetLastWriteTime (imgPath).Ticks.ToString ();
+					}
 				}
-
-				img.EndInit ();
-				if (img.CanFreeze) img.Freeze ();
-				userImage = img;
 			}
 			catch (Exception)
 			{
+				img = null;
+			}
+			if (img != null && !string.IsNullOrWhiteSpace (newIdentifier))
+			{
+				userImage = img;
+				loaded = true;
+			}
+			if (!loaded)
+			{
 				try
 				{
-					var currUser = System.Security.Principal.WindowsIdentity.GetCurrent ();
-					bool isguest = currUser.IsGuest;
-					string userfilename = isguest ? "guest" : "user";
-					string dfltImg = null;
-					string [] extensions = { ".bmp", ".png", ".jpg" };
-					string basePath = System.IO.Path.Combine (
-						Environment.GetFolderPath (Environment.SpecialFolder.CommonApplicationData),
-						@"Microsoft\User Account Pictures\");
-					string [] names = isguest ? new [] { "guest", "user" } : new [] { UserUtils.GetUserName (), "user" };
-					foreach (var name in names)
+					string dfltImg = FindStockUserPicture ();
+					if (!string.IsNullOrWhiteSpace (dfltImg))
 					{
-						foreach (var ext in extensions)
+						img = CreateBitmapFromFile (dfltImg);
+						if (img != null)
 						{
-							string candidate = System.IO.Path.Combine (basePath, name + ext);
-							if (File.Exists (candidate))
-							{
-								dfltImg = candidate;
-								break;
-							}
+							userImage = img;
+							newIdentifier = dfltImg + "_" + File.GetLastWriteTime (dfltImg).Ticks.ToString ();
+							loaded = true;
 						}
-						if (dfltImg != null) break;
-					}
-					if (dfltImg != null)
-					{
-						BitmapImage img = new BitmapImage ();
-						img.BeginInit ();
-						img.UriSource = new Uri (dfltImg, UriKind.RelativeOrAbsolute);
-						img.EndInit ();
-						if (img.CanFreeze) img.Freeze ();
-						userImage = img;
-						newIdentifier = dfltImg + "_" + File.GetLastWriteTime (dfltImg).Ticks.ToString ();
-						loaded = true;
 					}
 				}
 				catch { }
@@ -218,6 +147,58 @@ namespace WindowsModern.UserTile
 			{
 				_imageIdentifier = newIdentifier;
 			}
+		}
+		private static BitmapImage CreateBitmapFromBytes (byte [] pictureBytes)
+		{
+			if (pictureBytes == null || pictureBytes.Length == 0) return null;
+			using (MemoryStream stream = new MemoryStream (pictureBytes, false))
+			{
+				BitmapImage img = new BitmapImage ();
+				img.BeginInit ();
+				img.CacheOption = BitmapCacheOption.OnLoad;
+				img.StreamSource = stream;
+				img.EndInit ();
+				if (img.CanFreeze) img.Freeze ();
+				return img;
+			}
+		}
+		private static BitmapImage CreateBitmapFromFile (string path)
+		{
+			if (string.IsNullOrWhiteSpace (path)) return null;
+			using (FileStream stream = new FileStream (path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+			{
+				BitmapImage img = new BitmapImage ();
+				img.BeginInit ();
+				img.CacheOption = BitmapCacheOption.OnLoad;
+				img.StreamSource = stream;
+				img.EndInit ();
+				if (img.CanFreeze) img.Freeze ();
+				return img;
+			}
+		}
+		private static string FindStockUserPicture ()
+		{
+			try
+			{
+				var currUser = System.Security.Principal.WindowsIdentity.GetCurrent ();
+				bool isguest = currUser.IsGuest;
+				string userfilename = isguest ? "guest" : "user";
+				string basePath = System.IO.Path.Combine (
+					Environment.GetFolderPath (Environment.SpecialFolder.CommonApplicationData),
+					@"Microsoft\User Account Pictures");
+				string [] names = isguest ? new [] { "guest", "user" } : new [] { UserUtils.GetUserName (), userfilename };
+				string [] extensions = { ".bmp", ".png", ".jpg" };
+				foreach (var name in names)
+				{
+					foreach (var ext in extensions)
+					{
+						string candidate = System.IO.Path.Combine (basePath, name + ext);
+						if (File.Exists (candidate)) return candidate;
+					}
+				}
+			}
+			catch { }
+			return null;
 		}
 		public void UpdateUserDisplayDiffer ()
 		{

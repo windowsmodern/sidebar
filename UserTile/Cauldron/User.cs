@@ -76,15 +76,9 @@ namespace Cauldron
 						return data;
 				}
 
-				var path = GetAccountPicturePathFromDatFile ();
-
-				if (path == null)
-					path = UnsafeNative.GetUserTilePath (_username);
-
-				if (File.Exists (path))
-					return File.ReadAllBytes (path);
-
-				return null;
+				// Resolve the real persistent picture (including Vista/7 UserTile photos embedded in
+				// the user's Windows Contact) instead of reading the disposable Temp bitmap cache.
+				return WindowsModern.UserTile.UserPictureResolver.GetAccountPictureBytes (_username, _domainName);
 			}
 		}
 

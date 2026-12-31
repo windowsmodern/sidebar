@@ -85,20 +85,21 @@ namespace SGInstall.Pages
 			this.tableLayoutPanel1.Controls.Add(this.label1, 3, 1);
 			this.tableLayoutPanel1.Controls.Add(this.tableLayoutPanel2, 1, 1);
 			this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
-			this.tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
+			this.tableLayoutPanel1.Location = new System.Drawing.Point(0, 35);
+			this.tableLayoutPanel1.Margin = new System.Windows.Forms.Padding(0);
 			this.tableLayoutPanel1.Name = "tableLayoutPanel1";
 			this.tableLayoutPanel1.RowCount = 3;
 			this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
 			this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 50F));
 			this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-			this.tableLayoutPanel1.Size = new System.Drawing.Size(524, 327);
+			this.tableLayoutPanel1.Size = new System.Drawing.Size(524, 292);
 			this.tableLayoutPanel1.TabIndex = 0;
 			// 
 			// label1
 			// 
 			this.label1.AutoSize = true;
 			this.label1.Dock = System.Windows.Forms.DockStyle.Fill;
-			this.label1.Location = new System.Drawing.Point(217, 138);
+			this.label1.Location = new System.Drawing.Point(217, 121);
 			this.label1.Margin = new System.Windows.Forms.Padding(0);
 			this.label1.Name = "label1";
 			this.label1.Size = new System.Drawing.Size(119, 50);
@@ -113,7 +114,7 @@ namespace SGInstall.Pages
 			this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
 			this.tableLayoutPanel2.Controls.Add(this.pictureBox1, 1, 1);
 			this.tableLayoutPanel2.Dock = System.Windows.Forms.DockStyle.Fill;
-			this.tableLayoutPanel2.Location = new System.Drawing.Point(187, 138);
+			this.tableLayoutPanel2.Location = new System.Drawing.Point(187, 121);
 			this.tableLayoutPanel2.Margin = new System.Windows.Forms.Padding(0);
 			this.tableLayoutPanel2.MaximumSize = new System.Drawing.Size(20, 50);
 			this.tableLayoutPanel2.MinimumSize = new System.Drawing.Size(20, 20);
@@ -143,6 +144,7 @@ namespace SGInstall.Pages
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			this.Controls.Add(this.tableLayoutPanel1);
 			this.Name = "Loading";
+			this.Padding = new System.Windows.Forms.Padding(0, 35, 0, 0);
 			this.Size = new System.Drawing.Size(524, 327);
 			this.tableLayoutPanel1.ResumeLayout(false);
 			this.tableLayoutPanel1.PerformLayout();
