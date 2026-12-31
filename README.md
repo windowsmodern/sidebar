@@ -36,7 +36,7 @@ Download the latest release from the Releases section.
 
 ## SDK
 
-Download: [Download SDK for Development](https://github.com/windowsmodern/sidebar/releases/tag/sdk2026.12.10)
+Download: [Download SDK for Development](https://github.com/windowsmodern/sidebar/releases?q=sdk&expanded=true)
 
 ## Acknowledgements
 
