@@ -51,9 +51,9 @@
 		</Grid>
 		<Grid Name="TaskbarView" Visibility="Collapsed" Style="{DynamicResource SidebarTaskbarView}">
 			<Control Name="TaskbarBackground" Style="{DynamicResource SidebarTaskbarTrayBackground}"></Control>
-			<DockPanel Name="TaskbarContent">
-				<Button Name="RestoreButton" Style="{DynamicResource SidebarMinRestoreButton}" Click="RestoreButton_Click">↑</Button>
-				<Button Name="AeroPeekButton" MinWidth="8" Style="{DynamicResource SidebarMinAeroPeekButton}" Click="AeroPeekButton_Click"></Button>
+			<DockPanel Name="TaskbarContent" Style="{DynamicResource SidebarTaskbarTrayContentContainer}">
+				<Button Name="RestoreButton" Style="{DynamicResource SidebarMinRestoreButton}" Click="RestoreButton_Click" />
+				<Button Name="AeroPeekButton" Style="{DynamicResource SidebarMinAeroPeekButton}" Click="AeroPeekButton_Click"></Button>
 				<ItemsControl Name="TaskbarTiles" Style="{DynamicResource SidebarMinTaskbarTilesControl}"></ItemsControl>
 			</DockPanel>
 			<Control Name="TaskbarHighlight" Style="{DynamicResource SidebarTaskbarTrayHighlight}" IsHitTestVisible="False"></Control>

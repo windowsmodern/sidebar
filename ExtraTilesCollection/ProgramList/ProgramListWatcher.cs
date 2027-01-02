@@ -40,6 +40,9 @@ namespace WindowsModern.ProgramList
 		public int FocusCount { get; internal set; }
 		public int FocusTimeMs { get; internal set; }
 
+		/// <summary>按当前系统真实/经验模型计算的排序键（只读派生值，不是注册表原始计数）。</summary>
+		public double RankScore { get; internal set; }
+
 		public CommonProgram (string path)
 		{
 			Path = path;
@@ -150,7 +153,8 @@ namespace WindowsModern.ProgramList
 			return RunCount == other.RunCount
 				&& LastRunTime == other.LastRunTime
 				&& FocusCount == other.FocusCount
-				&& FocusTimeMs == other.FocusTimeMs;
+				&& FocusTimeMs == other.FocusTimeMs
+				&& RankScore.Equals (other.RankScore);
 		}
 
 		public bool Equals (CommonProgram other)
@@ -347,24 +351,266 @@ namespace WindowsModern.ProgramList
 
 	internal sealed class UsageInfo
 	{
+		/// <summary>d1：Win7 的 RunCount；Vista 的可衰减持久分；XP 的原始运行计数 c；Win8+ 的第一计数通道。</summary>
 		public int RunCount;
-		public DateTime LastRunTime;
+
+		/// <summary>d2：Win7 的 FocusCount；Win8+ 的第二计数通道（8.1 实测最常使用排名会随它变化）。</summary>
 		public int FocusCount;
+
+		/// <summary>d3：Win7 的 FocusTimeMs；Win8+ 的第三计数通道。</summary>
 		public int FocusTimeMs;
+
+		public DateTime LastRunTime;
+
+		/// <summary>16 字节 legacy 记录 offset 0：XP 的行为权重代次 a / Vista 的 epoch 戳 d0。</summary>
+		public int LegacyStamp;
+
+		/// <summary>归一化 GUID；现代记录计算 Win7 归一化分时需要对应会话总计。</summary>
+		public string Guid;
+
+		/// <summary>ROT13 解码后的原始值名（保留 UEME_ 前缀，用于匹配 RUNPIDL 快捷方式记录）。</summary>
+		public string DecodedName;
+
+		public bool IsLegacy;
+
+		/// <summary>平台对应的排序分；只是排名键，不改变注册表原始计数。</summary>
+		public double RankScore;
+
+		/// <summary>Win10 v5 记录 offset+0x10 起的 10 个历史 float 样本；注册表中通常全为 -1（未使用）。</summary>
+		internal float [] History;
+
+		/// <summary>Win10 v5 记录 offset+0x38 的历史环形索引；注册表持久化记录通常为 -1。</summary>
+		internal int HistoryIndex;
+
+		public bool HasUsage
+		{
+			get { return RunCount > 0 || FocusCount > 0 || FocusTimeMs > 0; }
+		}
 	}
 
+	internal sealed class UsageTotals
+	{
+		public int Run;
+		public int Focus;
+		public int TimeMs;
+
+		public bool IsUsable
+		{
+			get { return Run > 0 && Focus > 0 && TimeMs > 0; }
+		}
+	}
+
+	/// <summary>
+	/// 平台模型，声明顺序即退回优先级：高版本 → 低版本。
+	/// 某项算法对当前记录不适用（缺格式/缺上下文）才进入下一项，最后退回原始 d1。
+	/// </summary>
+	/// <summary>
+	/// Win10 shell32 IShellUserAssist 原生 UEM 评分上下文。
+	/// 来源：每个 UEM GUID 下的 ROT13 值 UEME_CTLSESSION（1612 字节）及 72 字节程序记录。
+	/// 字段名是反编译含义命名，不是微软公开文档名：
+	///   session+0x004 -> helper+0x0c = TotalD1（d1 归一化分母）
+	///   session+0x008 -> helper+0x10 = TotalD2（d2 归一化分母）
+	///   session+0x00c -> helper+0x14 = Clock（会话时钟/权重）
+	///   session+0x438 起为第3个 0x214 字节快照槽 {d1,d2,d3,wchar[name]}，原生 getter 用其前三 DWORD 作基准。
+	/// 公式来自 shell32 FUN_18005b5b0 -> FUN_1800b3d84 -> FUN_1800b3edc/FUN_1800b7358/FUN_1800b6284。
+	/// </summary>
+	internal sealed class Win10UemContext
+	{
+		public const int SessionLength = 1612;
+		// b6284: (float)helperT / 172800000.0f，上限 1.0f（172,800,000 = 2天毫秒）。
+		private const float ClockPeriodMs = 172800000.0f;
+		private static readonly float [] HistoryWeights = { 0.95f, 0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.4f, 0.3f, 0.2f, 0.1f };
+
+		public uint TotalD1;
+		public uint TotalD2;
+		public uint Clock;
+		public uint RefD1;
+		public uint RefD2;
+		public uint RefD3;
+
+		public bool IsUsable
+		{
+			get
+			{
+				if (Clock == 0) return false;
+				if (TotalD1 == 0 && TotalD2 == 0) return false;
+				return RefD1 > 0 || RefD2 > 0 || RefD3 > 0;
+			}
+		}
+
+		internal static Win10UemContext Parse (byte [] data)
+		{
+			if (data == null || data.Length != SessionLength) return null;
+			var c = new Win10UemContext
+			{
+				TotalD1 = BitConverter.ToUInt32 (data, 4),
+				TotalD2 = BitConverter.ToUInt32 (data, 8),
+				Clock = BitConverter.ToUInt32 (data, 12),
+				RefD1 = BitConverter.ToUInt32 (data, 0x438),
+				RefD2 = BitConverter.ToUInt32 (data, 0x43c),
+				RefD3 = BitConverter.ToUInt32 (data, 0x440)
+			};
+			return c.IsUsable ? c : null;
+		}
+
+		/// <summary>shell32 FUN_1800b7358：用会话时钟/累计分母把 (d1,d2,d3) 合成同一量纲的权重和（单精度逐步舍入）。</summary>
+		internal float Weighted (uint d1, uint d2, uint d3)
+		{
+			uint tick = Clock >= 1u ? Clock : 1u;
+			float t = (float)tick;
+			float factorD1 = TotalD1 == 0u ? 0.0f : t / (float)TotalD1;
+			float factorD2 = TotalD2 == 0u ? 0.0f : t / (float)TotalD2;
+			float value = (float)d1 * factorD1;
+			value += (float)d3;
+			float term2 = (float)d2 * factorD2;
+			value += term2;
+			return value;
+		}
+
+		/// <summary>
+		/// 原生 getter 的最终 float：当前记录加权和 / 会话第3快照加权和，封顶 1；
+		/// 再乘 min(Clock/172800000,1) 的衰减权重并除以带 10 项历史权重的归一化分母（持久化记录通常无历史）。
+		/// </summary>
+		internal float NativeFinal (UsageInfo info)
+		{
+			float numerator = Weighted (unchecked ((uint)info.RunCount), unchecked ((uint)info.FocusCount), unchecked ((uint)info.FocusTimeMs));
+			float denominator = Weighted (RefD1, RefD2, RefD3);
+			float ratio = 0.0f;
+			if (denominator != 0.0f)
+				ratio = (float)((double)numerator / (double)denominator);
+			if (ratio > 1.0f) ratio = 1.0f;
+
+			float clockWeight = (float)Clock / ClockPeriodMs;
+			if (clockWeight > 1.0f) clockWeight = 1.0f;
+			float value = clockWeight * ratio;
+			float divisor = 1.0f;
+			if (info.HistoryIndex >= 0 && info.HistoryIndex < 10 && info.History != null)
+			{
+				int index = info.HistoryIndex;
+				for (int j = 0; j < 10; j++)
+				{
+					float sample = info.History [index];
+					if (sample < 0.0f) break;
+					float w = HistoryWeights [j];
+					divisor += w;
+					value += w * sample;
+					index--;
+					if (index < 0) index = 9;
+				}
+			}
+			return divisor != 0.0f ? value / divisor : value;
+		}
+
+		/// <summary>AppResolver FUN_1800478d0 的量化：int(finalFloat * 1000.0f)，排序用整数 points。</summary>
+		internal double NativePoints (UsageInfo info)
+		{
+			float scaled = NativeFinal (info) * 1000.0f;
+			return scaled <= 0.0f ? 0.0 : (double)(int)scaled;
+		}
+	}
+
+	internal enum UsageRankingModel
+	{
+		Windows10AppResolver = 0,
+		Windows81Heuristic = 1,
+		Windows7Normalized = 2,
+		WindowsVistaDecay = 3,
+		WindowsXpWeighted = 4,
+		RawFallback = 5
+	}
+
+	/// <summary>
+	/// 读取并解释 UserAssist。按真实系统版本选择对应模型；模型不适用时严格从高版本向低版本退回
+	/// （Win10 → Win8.1 → Win7 → Vista → XP → 原始 d1）。详见 MFUList/RE 下的各专项逆向报告。
+	///
+	///   Win10  : shell32 IShellUserAssist 原生 UEM 评分：d1/d2/d3 按同 GUID 的 1612 字节 UEME_CTLSESSION 归一化，
+	///            乘会话时钟权重，返回 AppResolver 实际比较的 int(finalFloat*1000) points（NativePoints）。
+	///            缺 1612 字节会话/上下文损坏时才退到 Win8.1 代理。
+	///   Win8.1 : 72 字节多通道记录的经验代理分 d1 + 0.8*d2 + 0.000022*d3(ms)。这是拟合值不是微软公式。
+	///   Win7   : 72 字节记录的归一化分 d1/totalRun + d2/totalFocus + d3/totalFocusTime，总计取同 GUID 的
+	///            UEME_CTLSESSION。没有可用总计则继续向 Vista → XP 尝试（对 72 字节记录均不适用），最终原始 d1。
+	///   Vista  : 16 字节 legacy 记录的只读年龄衰减 Decay(d1, epoch-d0)，扫描器再对同一程序项 exe/lnk 求和。
+	///   XP     : 16 字节 legacy 记录的实测行为模型 floor(c * w(a))，a=offset0，c=offset4；不是裸计数。
+	///   Fallback: 所有适配该记录格式/上下文的模型都不可用时，仅保留原始 d1，不跨到更高版本模型。
+	/// 这些计算全部只读，不修改注册表。
+	/// </summary>
 	internal static class UserAssistReader
 	{
 		public const string RootPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist";
+		private const string XpExecutableGuid = "75048700-EF1F-11D0-9888-006097DEACF9";
+
+		// Vista browseui.dll FUN_72ec113f/FUN_72ebb272 的三张真实表（SP2 x86）。
+		private static readonly uint [] VistaThresholds = { 3u, 6u, 9u, 12u, 17u, 23u, 29u, 31u, UInt32.MaxValue };
+		private static readonly int [] VistaPercents = { 0, 0, 0, 25, 25, 50, 75, 100, 100 };
+		private static readonly int [] VistaMinimums = { 1, 1, 1, 2, 3, 4, 5, 0, 0 };
+
+		[StructLayout (LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+		private struct OSVERSIONINFOW
+		{
+			public uint dwOSVersionInfoSize;
+			public uint dwMajorVersion;
+			public uint dwMinorVersion;
+			public uint dwBuildNumber;
+			public uint dwPlatformId;
+			[MarshalAs (UnmanagedType.ByValTStr, SizeConst = 128)]
+			public string szCSDVersion;
+		}
+
+		[DllImport ("ntdll.dll")]
+		private static extern int RtlGetVersion (ref OSVERSIONINFOW versionInfo);
+
+		/// <summary>
+		/// 取真实 NT 版本。.NET 4 的 Environment.OSVersion 在 Win10 上实测会因兼容层返回 6.2.9200，
+		/// 不足以为 Win10/Win8.1 分流；RtlGetVersion 不受 shim 影响，失败才退回 Environment.OSVersion。
+		/// </summary>
+		internal static Version OsVersion
+		{
+			get
+			{
+				try
+				{
+					var vi = new OSVERSIONINFOW ();
+					vi.dwOSVersionInfoSize = (uint)Marshal.SizeOf (typeof (OSVERSIONINFOW));
+					if (RtlGetVersion (ref vi) == 0 && vi.dwMajorVersion > 0)
+						return new Version ((int)vi.dwMajorVersion, (int)vi.dwMinorVersion, (int)vi.dwBuildNumber);
+				}
+				catch
+				{
+				}
+				return Environment.OSVersion.Version;
+			}
+		}
+
+		/// <summary>当前系统可用的最高优先模型（退出的起点）。</summary>
+		public static UsageRankingModel Model
+		{
+			get { return GetModel (OsVersion); }
+		}
+
+		private static UsageRankingModel GetModel (Version version)
+		{
+			if (version.Major >= 10) return UsageRankingModel.Windows10AppResolver;
+			if (version.Major == 6 && version.Minor >= 3) return UsageRankingModel.Windows81Heuristic;
+			// Win8.0(6.2) 没有单独实测出的原生权重；与 8.1 同为 72 字节多通道记录，暂共用 8.1 代理，不用 Win7 总计硬套。
+			if (version.Major == 6 && version.Minor == 2) return UsageRankingModel.Windows81Heuristic;
+			if (version.Major == 6 && version.Minor == 1) return UsageRankingModel.Windows7Normalized;
+			if (version.Major == 6 && version.Minor == 0) return UsageRankingModel.WindowsVistaDecay;
+			if (version.Major == 5 && version.Minor >= 1) return UsageRankingModel.WindowsXpWeighted;
+			return UsageRankingModel.RawFallback;
+		}
 
 		public static Dictionary<string, UsageInfo> ReadAll ()
 		{
-			var byPath = new Dictionary<string, UsageInfo> (StringComparer.OrdinalIgnoreCase);
+			var raw = new List<UsageInfo> ();
+			var totals = new Dictionary<string, UsageTotals> (StringComparer.OrdinalIgnoreCase);
+			var uemContexts = new Dictionary<string, Win10UemContext> (StringComparer.OrdinalIgnoreCase);
+			int vistaEpoch = -1;
+
 			try
 			{
 				using (RegistryKey root = Registry.CurrentUser.OpenSubKey (RootPath))
 				{
-					if (root == null) return byPath;
+					if (root == null) return new Dictionary<string, UsageInfo> (StringComparer.OrdinalIgnoreCase);
 
 					foreach (string guidName in root.GetSubKeyNames ())
 					{
@@ -374,7 +620,7 @@ namespace WindowsModern.ProgramList
 							using (RegistryKey countKey = guidKey.OpenSubKey ("Count"))
 							{
 								if (countKey == null) continue;
-								ReadCountKey (countKey, byPath);
+								ReadCountKey (countKey, NormalizeGuid (guidName), raw, totals, uemContexts, ref vistaEpoch);
 							}
 						}
 					}
@@ -383,45 +629,84 @@ namespace WindowsModern.ProgramList
 			catch
 			{
 			}
-			return byPath;
+
+			UsageRankingModel model = GetModel (OsVersion);
+			foreach (UsageInfo info in raw)
+				info.RankScore = ComputeScore (info, totals, uemContexts, vistaEpoch, model);
+
+			var result = new Dictionary<string, UsageInfo> (StringComparer.OrdinalIgnoreCase);
+			foreach (UsageInfo info in raw)
+			{
+				if (!info.HasUsage || string.IsNullOrEmpty (info.DecodedName)) continue;
+				string key = StripUsagePrefix (info.DecodedName);
+				if (string.IsNullOrEmpty (key)) continue;
+
+				UsageInfo existing;
+				if (!result.TryGetValue (key, out existing))
+				{
+					result [key] = info;
+				}
+				else
+				{
+					if (info.RunCount > existing.RunCount) existing.RunCount = info.RunCount;
+					if (info.LastRunTime > existing.LastRunTime) existing.LastRunTime = info.LastRunTime;
+					if (info.FocusCount > existing.FocusCount) existing.FocusCount = info.FocusCount;
+					if (info.FocusTimeMs > existing.FocusTimeMs) existing.FocusTimeMs = info.FocusTimeMs;
+					if (info.RankScore > existing.RankScore) existing.RankScore = info.RankScore;
+				}
+			}
+			return result;
 		}
 
-		private static void ReadCountKey (RegistryKey countKey, Dictionary<string, UsageInfo> result)
+		private static void ReadCountKey (RegistryKey countKey, string guid, List<UsageInfo> raw,
+			Dictionary<string, UsageTotals> totals, Dictionary<string, Win10UemContext> uemContexts, ref int vistaEpoch)
 		{
 			foreach (string valueName in countKey.GetValueNames ())
 			{
 				try
 				{
 					string decoded = Rot13 (valueName);
-					if (decoded.IndexOf ("UEME_CTLSESSION", StringComparison.OrdinalIgnoreCase) >= 0)
-						continue;
+					byte [] data = countKey.GetValue (valueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as byte [];
+					if (data == null || data.Length < 8) continue;
 
-					byte [] data = countKey.GetValue (valueName) as byte [];
-					if (data == null) continue;
+					if (string.Equals (decoded, "UEME_CTLSESSION", StringComparison.OrdinalIgnoreCase))
+					{
+						// Vista 可执行 GUID 下的 8 字节会话值是 d0 的当前 epoch（高 DWORD）。
+						if (data.Length == 8 && string.Equals (guid, XpExecutableGuid, StringComparison.OrdinalIgnoreCase))
+							vistaEpoch = BitConverter.ToInt32 (data, 4);
+
+						// Win7 的 16 字节会话总计；Win8+ 的头只是 1612 字节新结构的一部分，不能当 Win7 总计用。
+						// Win10：1612 字节 UEME_CTLSESSION 同时承载原生 UEM 归一化上下文（按 GUID 独立）。
+						if (data.Length == Win10UemContext.SessionLength && uemContexts != null)
+						{
+							Win10UemContext uem = Win10UemContext.Parse (data);
+							if (uem != null) uemContexts [guid] = uem;
+						}
+
+						if (data.Length == 16)
+						{
+							var t = new UsageTotals
+							{
+								Run = BitConverter.ToInt32 (data, 4),
+								Focus = BitConverter.ToInt32 (data, 8),
+								TimeMs = BitConverter.ToInt32 (data, 12)
+							};
+							if (t.IsUsable) totals [guid] = t;
+						}
+						continue;
+					}
+
+					if (decoded.StartsWith ("UEME_CTLCUACount", StringComparison.OrdinalIgnoreCase))
+						continue;
 
 					UsageInfo info = null;
 					if (data.Length == 16) info = ParseLegacy (data);
 					else if (data.Length == 72) info = ParseModern (data);
-					if (info == null || info.RunCount <= 0) continue;
+					if (info == null || !info.HasUsage) continue;
 
-					string key = decoded;
-					if (key.StartsWith ("UEME_RUNPATH:", StringComparison.OrdinalIgnoreCase))
-						key = key.Substring ("UEME_RUNPATH:".Length);
-					else if (key.StartsWith ("UEME_RUNPIDL:", StringComparison.OrdinalIgnoreCase))
-						key = key.Substring ("UEME_RUNPIDL:".Length);
-
-					UsageInfo existing;
-					if (!result.TryGetValue (key, out existing))
-					{
-						result [key] = info;
-					}
-					else
-					{
-						if (info.RunCount > existing.RunCount) existing.RunCount = info.RunCount;
-						if (info.LastRunTime > existing.LastRunTime) existing.LastRunTime = info.LastRunTime;
-						if (info.FocusCount > existing.FocusCount) existing.FocusCount = info.FocusCount;
-						if (info.FocusTimeMs > existing.FocusTimeMs) existing.FocusTimeMs = info.FocusTimeMs;
-					}
+					info.Guid = guid;
+					info.DecodedName = decoded;
+					raw.Add (info);
 				}
 				catch
 				{
@@ -432,6 +717,8 @@ namespace WindowsModern.ProgramList
 		private static UsageInfo ParseLegacy (byte [] data)
 		{
 			var info = new UsageInfo ();
+			info.IsLegacy = true;
+			info.LegacyStamp = BitConverter.ToInt32 (data, 0);
 			info.RunCount = BitConverter.ToInt32 (data, 4);
 			long ft = BitConverter.ToInt64 (data, 8);
 			if (ft > 0) info.LastRunTime = DateTime.FromFileTimeUtc (ft).ToLocalTime ();
@@ -441,12 +728,198 @@ namespace WindowsModern.ProgramList
 		private static UsageInfo ParseModern (byte [] data)
 		{
 			var info = new UsageInfo ();
+			info.IsLegacy = false;
 			info.RunCount = BitConverter.ToInt32 (data, 4);
 			info.FocusCount = BitConverter.ToInt32 (data, 8);
 			info.FocusTimeMs = BitConverter.ToInt32 (data, 12);
+			// Win10 原生评分把 offset+0x10 的 10 个 float 当历史样本；index 在 +0x38。
+			info.HistoryIndex = BitConverter.ToInt32 (data, 0x38);
+			if (info.HistoryIndex >= 0 && info.HistoryIndex < 10)
+			{
+				info.History = new float [10];
+				for (int i = 0; i < 10; i++) info.History [i] = BitConverter.ToSingle (data, 0x10 + i * 4);
+			}
 			long ft = BitConverter.ToInt64 (data, 60);
 			if (ft > 0) info.LastRunTime = DateTime.FromFileTimeUtc (ft).ToLocalTime ();
 			return info;
+		}
+
+		/// <summary>按当前系统模型开始，逐级向低版本退回计算排序键。internal 以便于隔离测试。</summary>
+		internal static double ComputeScore (UsageInfo info, Dictionary<string, UsageTotals> totals, int vistaEpoch, UsageRankingModel model)
+		{
+			return ComputeScore (info, totals, null, vistaEpoch, model);
+		}
+
+		internal static double ComputeScore (UsageInfo info, Dictionary<string, UsageTotals> totals, Dictionary<string, Win10UemContext> uemContexts,
+			int vistaEpoch, UsageRankingModel model)
+		{
+			if (info == null || !info.HasUsage) return 0.0;
+			for (int stage = (int)model; stage < (int)UsageRankingModel.RawFallback; stage++)
+			{
+				double score;
+				if (TryScore ((UsageRankingModel)stage, info, totals, uemContexts, vistaEpoch, model, out score))
+					return score;
+			}
+			return RawCountScore (info);
+		}
+
+		private static bool TryScore (UsageRankingModel stage, UsageInfo info, Dictionary<string, UsageTotals> totals,
+			Dictionary<string, Win10UemContext> uemContexts, int vistaEpoch, UsageRankingModel ceiling, out double score)
+		{
+			switch (stage)
+			{
+				case UsageRankingModel.Windows10AppResolver:
+					return TryScoreWin10 (info, uemContexts, out score);
+				case UsageRankingModel.Windows81Heuristic:
+					return TryScoreWin81 (info, out score);
+				case UsageRankingModel.Windows7Normalized:
+					return TryScoreWin7 (info, totals, out score);
+				case UsageRankingModel.WindowsVistaDecay:
+					return TryScoreVista (info, vistaEpoch, out score);
+				case UsageRankingModel.WindowsXpWeighted:
+					return TryScoreXp (info, ceiling, out score);
+				default:
+					score = 0.0;
+					return false;
+			}
+		}
+
+		/// <summary>
+		/// Win10 原生模型：72 字节 UEM/UserAssist 记录 + 同 GUID 的 1612 字节会话上下文。
+		/// 反编译 shell32 得到完整公式（见 WIN10-NATIVE-UEM-SCORING.md）：
+		///   Weighted(d)=d1*(T/TotalD1)+d2*(T/TotalD2)+d3（单精度，T=max(1,Clock)）
+		///   base=min(1, Weighted(record)/Weighted(sessionRef[2]))
+		///   final=min(1,Clock/172800000)*base / historyNormalizer
+		/// 返回 AppResolver 实际比较的整数 points=int(final*1000)；缺失/损坏会话上下文时返回 false，
+		/// 由上层继续向 Win8.1 代理退回。只使用 T 为正、归一化基准非零的上下文。
+		/// </summary>
+		private static bool TryScoreWin10 (UsageInfo info, Dictionary<string, Win10UemContext> uemContexts, out double score)
+		{
+			score = 0.0;
+			if (info == null || info.IsLegacy || uemContexts == null || string.IsNullOrEmpty (info.Guid)) return false;
+			Win10UemContext ctx;
+			if (!uemContexts.TryGetValue (info.Guid, out ctx) || ctx == null || !ctx.IsUsable) return false;
+			if (ctx.Weighted (ctx.RefD1, ctx.RefD2, ctx.RefD3) == 0.0f) return false;
+			score = ctx.NativePoints (info);
+			return true;
+		}
+
+		/// <summary>Win8.1：72 字节多通道记录，使用 8.1 实测拟合的代理分；仅对现代格式适用。</summary>
+		private static bool TryScoreWin81 (UsageInfo info, out double score)
+		{
+			if (info.IsLegacy)
+			{
+				score = 0.0;
+				return false;
+			}
+			score = ModernHeuristicScore (info.RunCount, info.FocusCount, info.FocusTimeMs);
+			return true;
+		}
+
+		/// <summary>Win7：只对同时具备 72 字节记录和同 GUID 可用会话总计的程序生效。</summary>
+		private static bool TryScoreWin7 (UsageInfo info, Dictionary<string, UsageTotals> totals, out double score)
+		{
+			score = 0.0;
+			if (info.IsLegacy || totals == null || string.IsNullOrEmpty (info.Guid)) return false;
+			UsageTotals t;
+			if (!totals.TryGetValue (info.Guid, out t) || t == null || !t.IsUsable) return false;
+			score = (double)info.RunCount / t.Run + (double)info.FocusCount / t.Focus + (double)info.FocusTimeMs / t.TimeMs;
+			return true;
+		}
+
+		/// <summary>Vista：16 字节 legacy 记录且读到可执行 GUID 的当前 epoch 才可衰减；衰减到 0 是有效结论，不再退到 XP。</summary>
+		private static bool TryScoreVista (UsageInfo info, int vistaEpoch, out double score)
+		{
+			score = 0.0;
+			if (!info.IsLegacy || vistaEpoch < 0) return false;
+			score = DecayVista (info.RunCount, unchecked ((uint)(vistaEpoch - info.LegacyStamp)));
+			return true;
+		}
+
+		/// <summary>
+		/// XP：16 字节 legacy 记录。真实 XP 上 a=14+ 的未来代次是无有效分的合法结论；
+		/// 但在更高版本系统上只是向下兼容旧记录时，epoch/代次不在 0..13 的 Vista 戳不应硬套 XP 权重，继续退到原始 d1。
+		/// </summary>
+		private static bool TryScoreXp (UsageInfo info, UsageRankingModel ceiling, out double score)
+		{
+			score = 0.0;
+			if (!info.IsLegacy) return false;
+			if (ceiling != UsageRankingModel.WindowsXpWeighted && (info.LegacyStamp < 0 || info.LegacyStamp > 13)) return false;
+			score = XpWeightedScore (info.RunCount, info.LegacyStamp);
+			return true;
+		}
+
+		/// <summary>最终退路：所有平台模型都不适用时保留原始运行计数 d1（非负），不再借用更高版本算法。</summary>
+		internal static double RawCountScore (UsageInfo info)
+		{
+			return info == null ? 0.0 : Math.Max (0, info.RunCount);
+		}
+
+		/// <summary>
+		/// XP 真实菜单的受控行为模型：score=floor(c*w(a))。权重是测量区间内的代表值，并非静态还原的精确常量。
+		/// 新记录 a=13,c=6；a=14以上为无效未来代次（实测会被系统清理），不参与排名。
+		/// </summary>
+		internal static double XpWeightedScore (int count, int stamp)
+		{
+			if (count <= 0) return 0.0;
+			double weight;
+			if (stamp <= 1) weight = 1.0;
+			else if (stamp <= 4) weight = 1.28;
+			else if (stamp <= 7) weight = 1.375;
+			else if (stamp <= 10) weight = 1.48;
+			else if (stamp <= 13) weight = 1.61;
+			else return 0.0;
+			return Math.Floor (count * weight);
+		}
+
+		/// <summary>
+		/// Vista SP2 browseui 的整数衰减循环。只读有效分；不 +1、无6分下限。
+		/// </summary>
+		internal static int DecayVista (int storedScore, uint age)
+		{
+			if (storedScore <= 0) return 0;
+			long value = storedScore;
+			for (int i = 0; i < VistaThresholds.Length; i++)
+			{
+				if (age < VistaThresholds [i]) break;
+				long cut = ((long)VistaPercents [i] * value) / 100L;
+				if (cut < VistaMinimums [i]) cut = VistaMinimums [i];
+				value -= cut;
+				if (value < 0) value = 0;
+				if (value == 0) break;
+			}
+			return (int)value;
+		}
+
+		/// <summary>
+		/// Win8.1 现代 Apps 的实测拟合代理（不是原生公式）：d1 + 约0.8*d2 + 约0.000022*d3(ms)。
+		/// 用于避免 d1=0 但 d2/d3>0 的 Modern 记录全部消失；10 的原生扩展分不可得时也退到这一个较低版本模型。
+		/// 它不能解释仅存于 F4/快捷方式的条目；UI 中不应把它标成精确系统分数。
+		/// </summary>
+		internal static double ModernHeuristicScore (int d1, int d2, int d3)
+		{
+			double a = Math.Max (0, d1);
+			double b = Math.Max (0, d2);
+			double c = Math.Max (0, d3);
+			return a + 0.8 * b + 0.000022 * c;
+		}
+
+		private static string StripUsagePrefix (string decoded)
+		{
+			const string runPath = "UEME_RUNPATH:";
+			const string runPidl = "UEME_RUNPIDL:";
+			if (decoded.StartsWith (runPath, StringComparison.OrdinalIgnoreCase))
+				return decoded.Substring (runPath.Length);
+			if (decoded.StartsWith (runPidl, StringComparison.OrdinalIgnoreCase))
+				return decoded.Substring (runPidl.Length);
+			if (decoded.StartsWith ("UEME_", StringComparison.OrdinalIgnoreCase))
+				return null; // 裸 UEME_RUNPATH/UEME_UISCUT 等内部汇总，不是程序项
+			return decoded;
+		}
+
+		private static string NormalizeGuid (string guid)
+		{
+			return (guid ?? string.Empty).Trim ().Trim ('{', '}').ToUpperInvariant ();
 		}
 
 		private static string Rot13 (string input)
@@ -461,9 +934,24 @@ namespace WindowsModern.ProgramList
 			return sb.ToString ();
 		}
 
+		private static UsageInfo PickBest (UsageInfo best, UsageInfo candidate)
+		{
+			if (candidate == null || !candidate.HasUsage) return best;
+			if (best == null || candidate.RankScore > best.RankScore) return candidate;
+			return best;
+		}
+
+		/// <summary>按解码后的完整应用标识精确匹配（不按文件名回退），供 Win10 AppUserModel.ID 映射使用。</summary>
+		internal static UsageInfo FindExact (Dictionary<string, UsageInfo> map, string key)
+		{
+			if (map == null || string.IsNullOrEmpty (key)) return null;
+			UsageInfo info;
+			return map.TryGetValue (key, out info) && info != null && info.HasUsage ? info : null;
+		}
+
 		public static UsageInfo Find (Dictionary<string, UsageInfo> map, string path)
 		{
-			if (string.IsNullOrEmpty (path)) return null;
+			if (map == null || string.IsNullOrEmpty (path)) return null;
 
 			UsageInfo info;
 			if (map.TryGetValue (path, out info)) return info;
@@ -481,8 +969,31 @@ namespace WindowsModern.ProgramList
 				catch { }
 				if (!string.Equals (name, fileName, StringComparison.OrdinalIgnoreCase))
 					continue;
-				if (best == null || kv.Value.RunCount > best.RunCount)
-					best = kv.Value;
+				best = PickBest (best, kv.Value);
+			}
+			return best;
+		}
+
+		/// <summary>匹配 UEME_RUNPIDL 解码出的快捷方式记录（如 %csidl2%\...\Calculator.lnk），按 .lnk 文件名比较。</summary>
+		public static UsageInfo FindShortcutRecord (Dictionary<string, UsageInfo> map, string lnkPath)
+		{
+			if (map == null || string.IsNullOrEmpty (lnkPath)) return null;
+			UsageInfo exact;
+			if (map.TryGetValue (lnkPath, out exact)) return exact;
+
+			string fileName = null;
+			try { fileName = System.IO.Path.GetFileName (lnkPath); }
+			catch { }
+			if (string.IsNullOrEmpty (fileName) || !fileName.EndsWith (".lnk", StringComparison.OrdinalIgnoreCase)) return null;
+
+			UsageInfo best = null;
+			foreach (var kv in map)
+			{
+				string name = null;
+				try { name = System.IO.Path.GetFileName (kv.Key); }
+				catch { }
+				if (!string.Equals (name, fileName, StringComparison.OrdinalIgnoreCase)) continue;
+				best = PickBest (best, kv.Value);
 			}
 			return best;
 		}
@@ -610,13 +1121,14 @@ namespace WindowsModern.ProgramList
 		{
 			if (string.IsNullOrEmpty (path)) return null;
 
+			IntPtr hIcon = IntPtr.Zero;
+			IntPtr pidl = IntPtr.Zero;
 			try
 			{
-				IntPtr hIcon = IntPtr.Zero;
-				IntPtr pidl = IntPtr.Zero;
-
 				if (modernApp)
 				{
+					// Win10 UWP：经 shell:AppsFolder PIDL 询问 Shell，返回的是系统渲染的现代应用图标
+					// （包清单 Square44x44Logo 资源合成到主题色方板）；不直接 ExtractIconEx 包内 exe。
 					uint attributes;
 					string parse = "shell:AppsFolder\\" + path;
 					if (SHParseDisplayName (parse, IntPtr.Zero, out pidl, 0, out attributes) == 0 && pidl != IntPtr.Zero)
@@ -637,30 +1149,87 @@ namespace WindowsModern.ProgramList
 				}
 
 				if (hIcon != IntPtr.Zero)
-				{
-					try
-					{
-						BitmapSource source = Imaging.CreateBitmapSourceFromHIcon (hIcon, Int32Rect.Empty,
-							BitmapSizeOptions.FromEmptyOptions ());
-						if (source != null) source.Freeze ();
-						return source;
-					}
-					finally
-					{
-						DestroyIcon (hIcon);
-					}
-				}
-
-				if (pidl != IntPtr.Zero) ILFree (pidl);
+					return FromHIcon (hIcon);
 			}
 			catch
 			{
+			}
+			finally
+			{
+				if (hIcon != IntPtr.Zero) DestroyIcon (hIcon);
+				if (pidl != IntPtr.Zero) ILFree (pidl);
 			}
 			return null;
 		}
 	}
 
 	#endregion
+
+	/// <summary>
+	/// 读取 .lnk 的 System.AppUserModel.ID（PKEY_AppUserModel_ID = {9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}, pid 5）。
+	/// Win10 Start/AppResolver 用这个显式 AppID 关联 CEB UEM 原生使用统计；例如 Word.lnk -> Microsoft.Office.WINWORD.EXE.15，
+	/// Chrome -> Chrome，Edge -> MSEdge。读取仅用于原生 Win10 适配，失败返回 null 继续走 exe 目标匹配。
+	/// </summary>
+	internal static class ShellLinkAppIdReader
+	{
+		[ComImport]
+		[Guid ("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+		[InterfaceType (ComInterfaceType.InterfaceIsIUnknown)]
+		private interface IPropertyStore
+		{
+			[PreserveSig] int GetCount (out uint cProps);
+			[PreserveSig] int GetAt (uint iProp, IntPtr pkey);
+			[PreserveSig] int GetValue (IntPtr key, IntPtr pv);
+			[PreserveSig] int SetValue (IntPtr key, IntPtr pv);
+			[PreserveSig] int Commit ();
+		}
+
+		[DllImport ("shell32.dll", CharSet = CharSet.Unicode)]
+		private static extern int SHGetPropertyStoreFromParsingName ([MarshalAs (UnmanagedType.LPWStr)] string pszPath, IntPtr pbc, uint flags, ref Guid riid,
+			[MarshalAs (UnmanagedType.Interface)] out IPropertyStore store);
+
+		[DllImport ("ole32.dll")]
+		private static extern int PropVariantClear (IntPtr pv);
+
+		private static readonly Guid AppUserModelFmtid = new Guid ("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+
+		public static string TryRead (string lnkPath)
+		{
+			if (string.IsNullOrEmpty (lnkPath)) return null;
+			IPropertyStore store = null;
+			IntPtr key = IntPtr.Zero;
+			IntPtr pv = IntPtr.Zero;
+			try
+			{
+				Guid riid = typeof (IPropertyStore).GUID;
+				if (SHGetPropertyStoreFromParsingName (lnkPath, IntPtr.Zero, 0, ref riid, out store) != 0 || store == null) return null;
+				key = Marshal.AllocHGlobal (24);
+				pv = Marshal.AllocHGlobal (32);
+				for (int i = 0; i < 24; i++) Marshal.WriteByte (key, i, 0);
+				byte [] fmtid = AppUserModelFmtid.ToByteArray ();
+				for (int i = 0; i < 16; i++) Marshal.WriteByte (key, i, fmtid [i]);
+				Marshal.WriteInt32 (key, 16, 5); // pid 5 = PKEY_AppUserModel_ID
+				for (int i = 0; i < 32; i++) Marshal.WriteByte (pv, i, 0);
+				if (store.GetValue (key, pv) != 0) return null;
+				short vt = Marshal.ReadInt16 (pv, 0);
+				if (vt != 31) return null; // VT_LPWSTR
+				IntPtr ptr = Marshal.ReadIntPtr (pv, 8);
+				if (ptr == IntPtr.Zero) return null;
+				string value = Marshal.PtrToStringUni (ptr);
+				return string.IsNullOrWhiteSpace (value) ? null : value;
+			}
+			catch
+			{
+				return null;
+			}
+			finally
+			{
+				if (pv != IntPtr.Zero) { try { PropVariantClear (pv); } catch { } Marshal.FreeHGlobal (pv); }
+				if (key != IntPtr.Zero) Marshal.FreeHGlobal (key);
+				if (store != null) { try { Marshal.FinalReleaseComObject (store); } catch { } }
+			}
+		}
+	}
 
 	#region 开始菜单快捷方式扫描
 
@@ -670,6 +1239,8 @@ namespace WindowsModern.ProgramList
 		{
 			var result = new List<CommonProgram> ();
 			var seenTargets = new HashSet<string> (StringComparer.OrdinalIgnoreCase);
+			UsageRankingModel model = UserAssistReader.Model;
+			bool win10Native = model == UsageRankingModel.Windows10AppResolver;
 
 			foreach (string dir in GetStartMenuFolders ())
 			{
@@ -680,12 +1251,62 @@ namespace WindowsModern.ProgramList
 
 				foreach (string lnk in files)
 				{
-					// 与开始菜单一致：只按目标 exe 的计数匹配；目标解析不出来（如坏快捷方式）就不列入。
 					string target = ShortcutReader.GetTargetPath (lnk);
-					if (string.IsNullOrEmpty (target)) continue;
+					UsageInfo exeInfo = null;
 
-					UsageInfo info = UserAssistReader.Find (usage, target);
-					if (info == null || info.RunCount <= 0) continue;
+					if (win10Native)
+					{
+						// Win10 AppResolver 的原生统计键是 AppUserModel.ID（快捷方式属性），不是 .lnk 自身的使用次数。
+						string appId = ShellLinkAppIdReader.TryRead (lnk);
+						// 打包应用（AUMID 带 !）由 ModernAppScanner 经 AppsFolder 统一提供；这里跳过经典 UWP 跳板快捷方式避免重复。
+						if (!string.IsNullOrEmpty (appId) && appId.IndexOf ('!') >= 0) continue;
+						// AppID 必须精确匹配；不能用目标 explorer.exe 泛化，否则以 explorer.exe 打开文件夹的工具快捷方式会被误认成资源管理器。
+						exeInfo = UserAssistReader.FindExact (usage, appId);
+
+						// 没有显式 AppID 的记录（如 Notepad）再按目标 exe 精确/同名匹配 CEB 统计。
+						if (exeInfo == null && !string.IsNullOrEmpty (target)) exeInfo = UserAssistReader.Find (usage, target);
+					}
+					else
+					{
+						if (string.IsNullOrEmpty (target)) continue;
+						exeInfo = UserAssistReader.Find (usage, target);
+					}
+					if (exeInfo != null && !exeInfo.HasUsage) exeInfo = null;
+
+					UsageInfo shortcutInfo = UserAssistReader.FindShortcutRecord (usage, lnk);
+					if (shortcutInfo != null && !shortcutInfo.HasUsage) shortcutInfo = null;
+					if (exeInfo == null && shortcutInfo == null) continue;
+
+					UsageInfo info;
+					double rankScore;
+					int run, focus, focusMs;
+					DateTime lastRun;
+
+					if (model == UsageRankingModel.WindowsVistaDecay)
+					{
+						// Vista：同一开始菜单项的可执行文件记录与快捷方式记录，各自 Decay 后相加。
+						info = exeInfo != null ? exeInfo : shortcutInfo;
+						rankScore = (exeInfo != null ? exeInfo.RankScore : 0.0) + (shortcutInfo != null ? shortcutInfo.RankScore : 0.0);
+						run = (exeInfo != null ? exeInfo.RunCount : 0) + (shortcutInfo != null ? shortcutInfo.RunCount : 0);
+						focus = (exeInfo != null ? exeInfo.FocusCount : 0) + (shortcutInfo != null ? shortcutInfo.FocusCount : 0);
+						focusMs = (exeInfo != null ? exeInfo.FocusTimeMs : 0) + (shortcutInfo != null ? shortcutInfo.FocusTimeMs : 0);
+						lastRun = exeInfo != null ? exeInfo.LastRunTime : DateTime.MinValue;
+						if (shortcutInfo != null && shortcutInfo.LastRunTime > lastRun) lastRun = shortcutInfo.LastRunTime;
+					}
+					else
+					{
+						// XP：每条记录独立加权，不把 exe/lnk 相加。Win7/现代：优先目标 exe；非原生现代若 lnk 可用分更高则取较高者。
+						// Win10 原生：只认 AppUserModel.ID/CEB 目标记录；F4 RUNPIDL 只是快捷方式点击次数，不能盖过原生 AppResolver 分。
+						info = exeInfo != null ? exeInfo : shortcutInfo;
+						if (model != UsageRankingModel.Windows7Normalized && model != UsageRankingModel.Windows10AppResolver && shortcutInfo != null && (exeInfo == null || shortcutInfo.RankScore > exeInfo.RankScore))
+							info = shortcutInfo;
+						rankScore = info.RankScore;
+						run = info.RunCount;
+						focus = info.FocusCount;
+						focusMs = info.FocusTimeMs;
+						lastRun = info.LastRunTime;
+					}
+					if (rankScore <= 0.0) continue;
 
 					string key = (target ?? lnk).ToLowerInvariant ();
 					if (!seenTargets.Add (key)) continue;
@@ -696,10 +1317,11 @@ namespace WindowsModern.ProgramList
 					var program = new CommonProgram (lnk);
 					program.TargetPath = target;
 					program.DisplayName = name;
-					program.RunCount = info.RunCount;
-					program.LastRunTime = info.LastRunTime;
-					program.FocusCount = info.FocusCount;
-					program.FocusTimeMs = info.FocusTimeMs;
+					program.RunCount = run;
+					program.LastRunTime = lastRun;
+					program.FocusCount = focus;
+					program.FocusTimeMs = focusMs;
+					program.RankScore = rankScore;
 					result.Add (program);
 				}
 			}
@@ -820,7 +1442,8 @@ namespace WindowsModern.ProgramList
 					if (!string.IsNullOrEmpty (aumid) && aumid.IndexOf ('!') >= 0)
 					{
 						UsageInfo info = UserAssistReader.Find (usage, aumid);
-						if (info != null && info.RunCount > 0)
+						// Win8.1/10 Modern 应用常见 d1=0 而 d2/d3>0（如首次启动 charmap/mspaint），不能再用 RunCount>0 过滤。
+						if (info != null && info.HasUsage)
 						{
 							var program = new CommonProgram (aumid);
 							program.DisplayName = name;
@@ -829,7 +1452,8 @@ namespace WindowsModern.ProgramList
 							program.LastRunTime = info.LastRunTime;
 							program.FocusCount = info.FocusCount;
 							program.FocusTimeMs = info.FocusTimeMs;
-							result.Add (program);
+							program.RankScore = info.RankScore;
+							if (program.RankScore > 0.0) result.Add (program); // Win10 原生 points=0 不作为常用项
 						}
 					}
 
@@ -1076,17 +1700,20 @@ namespace WindowsModern.ProgramList
 		/// <summary>限制至少为 5，避免注册表里出现 0/1 时列表只剩一项。</summary>
 		public const int MinimumMfuCount = 5;
 
-		/// <summary>Windows 8 及以上在没有 Start_MinMFU 时默认按 8 项截断。</summary>
+		/// <summary>Win8.x 的经典 Start_MinMFU 实测不存在；8 仅保留为本 Sidebar 磁贴的显示上限。</summary>
 		public const int Windows8DefaultMfuCount = 8;
+
+		/// <summary>Win10 原生 Start“最常用”网格实测一屏显示6项（2027-01-02主机截图）；界面简洁成两行三列，不是从 Start_MinMFU 读取。</summary>
+		public const int Windows10DefaultMfuCount = 6;
 
 		public static bool IsWindows8OrGreater
 		{
-			get { return Environment.OSVersion.Version >= new Version (6, 2); }
+			get { return UserAssistReader.OsVersion >= new Version (6, 2); }
 		}
 
 		/// <summary>
-		/// 最终用于截断的数量：值为空时，Win8+ 返回 8，旧系统返回 null（无限制）；
-		/// 有值时返回 max(值, 5)。
+		/// 最终用于截断的数量：值为空时，Win10 返回观察到的原生“最常用”显示数6，Win8.x返回8，旧系统返回默认；
+		/// 有显式 Start_MinMFU 值时返回 max(值, 5)。
 		/// </summary>
 		public static int? GetMfuLimit ()
 		{
@@ -1094,11 +1721,11 @@ namespace WindowsModern.ProgramList
 			if (TryGetMfuProgramCount (out raw))
 				return Math.Max (raw, MinimumMfuCount);
 
-			// 没有这个值时按系统默认，才能和真实开始菜单一致：
-			// XP = 6，Vista/7 = 9，Win8+ = 8。
-			Version version = Environment.OSVersion.Version;
+			// XP 实际默认6；Vista/7实际默认9。Win10 用原生 UEM 评分且“最常用”一屏显示6项；Win8.x 仍保留8项。
+			Version version = UserAssistReader.OsVersion;
 			if (version.Major == 5 && version.Minor == 1) return 6;
 			if (version.Major == 6 && (version.Minor == 0 || version.Minor == 1)) return 9;
+			if (version.Major >= 10) return Windows10DefaultMfuCount;
 			return Windows8DefaultMfuCount;
 		}
 
@@ -1123,8 +1750,9 @@ namespace WindowsModern.ProgramList
 	#endregion
 
 	/// <summary>
-	/// 监视“常用程序”列表：数据来自开始菜单快捷方式（按目标 exe 的运行次数排序）
-	/// 与 Windows 8+ 的 Modern 应用（shell:AppsFolder），并通过注册表通知自动刷新。
+	/// 监视“常用程序”列表：数据来自开始菜单快捷方式与 Windows 8+ Modern 应用（shell:AppsFolder）。
+	/// 排序使用 CommonProgram.RankScore：XP加权计数 / Vista衰减后按程序项求和 / Win7真实归一化分 /
+	/// Win8+明确标注的经验代理分；通过注册表通知自动刷新。
 	/// </summary>
 	public sealed class MFUListWatcher: IDisposable
 	{
@@ -1279,6 +1907,7 @@ namespace WindowsModern.ProgramList
 			to.LastRunTime = from.LastRunTime;
 			to.FocusCount = from.FocusCount;
 			to.FocusTimeMs = from.FocusTimeMs;
+			to.RankScore = from.RankScore;
 		}
 
 		private static Dictionary<string, CommonProgram> BuildMap ()
@@ -1307,8 +1936,9 @@ namespace WindowsModern.ProgramList
 		private static ReadOnlyCollection<CommonProgram> BuildSnapshot (Dictionary<string, CommonProgram> map)
 		{
 			var list = map.Values
-				.OrderByDescending (p => p.RunCount)
+				.OrderByDescending (p => p.RankScore)
 				.ThenByDescending (p => p.LastRunTime)
+				.ThenByDescending (p => p.RunCount)
 				.ThenBy (p => p.ToolTip, StringComparer.CurrentCultureIgnoreCase)
 				.ToList ();
 

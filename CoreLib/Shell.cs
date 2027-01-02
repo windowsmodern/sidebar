@@ -234,6 +234,10 @@ namespace Sidebar
 			public bool IsRebar;
 			public bool IsStandaloneStart;
 			public bool HiddenByOverlay;
+			// Last rect written by our overlay. If Explorer changes it while covered (for example when a new
+			// notification icon makes TrayNotifyWnd wider), that new rect is the native layout to keep.
+			public Win32.RECT AppliedClientRect;
+			public bool HasAppliedClientRect;
 		}
 		[DllImport ("user32.dll", CharSet = CharSet.Unicode)]
 		private static extern int GetClassName (IntPtr hWnd, StringBuilder className, int maxCount);
@@ -484,18 +488,61 @@ namespace Sidebar
 			int height = screenRect.Bottom - screenRect.Top;
 			return new Win32.RECT (topLeft.X, topLeft.Y, topLeft.X + width, topLeft.Y + height);
 		}
+		private static bool SameRect (Win32.RECT a, Win32.RECT b)
+		{
+			return a.Left == b.Left && a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom;
+		}
+		private void RememberAppliedRect (IntPtr handle)
+		{
+			if (handle == IntPtr.Zero || originalTaskbarHandle == IntPtr.Zero) return;
+			foreach (TaskbarChildSnapshot child in originalChildren)
+			{
+				if (child.Handle != handle) continue;
+				child.AppliedClientRect = GetChildRectInParentClient (originalTaskbarHandle, handle);
+				child.HasAppliedClientRect = true;
+				return;
+			}
+		}
+		/// <summary>
+		/// Explorer owns the notification area contents. While the Sidebar covers the taskbar a new tray icon can make
+		/// Explorer re-layout TrayNotifyWnd and ReBarWindow32. Detect that drift from our last MoveWindow and adopt the
+		/// natively calculated rectangle as the new baseline, otherwise restoring the stale pre-overlay width clips the
+		/// WinXP clock (the tray contents no longer fit inside it).
+		/// </summary>
+		private void AdoptNativeGeometryIfChanged (IntPtr handle)
+		{
+			if (handle == IntPtr.Zero || originalTaskbarHandle == IntPtr.Zero) return;
+			foreach (TaskbarChildSnapshot child in originalChildren)
+			{
+				if (child.Handle != handle || !child.HasAppliedClientRect) continue;
+				Win32.RECT current = GetChildRectInParentClient (originalTaskbarHandle, handle);
+				if (current.Width <= 0 || current.Height <= 0 || SameRect (current, child.AppliedClientRect)) return;
+				child.ClientRect = current;
+				child.HasAppliedClientRect = false;
+				if (child.IsTray) originalTrayRect = current;
+				else if (child.IsRebar) originalRebarRect = current;
+				return;
+			}
+		}
+
 		/// <summary>Right sidebar: keep the taskbar in place and clip/hide only the end covered by the Sidebar.</summary>
 		private bool ApplyOverlayOnRight (HWND taskbarHwnd, int sidebarWidth)
 		{
 			int visibleWidth = originalTaskbarRect.Width - sidebarWidth;
 			if (visibleWidth <= 0) return false;
+			AdoptNativeGeometryIfChanged (originalTrayHandle);
+			AdoptNativeGeometryIfChanged (originalRebarHandle);
 			if (originalTrayHandle != IntPtr.Zero)
+			{
 				MoveWindow (originalTrayHandle, originalTrayRect.Left, originalTrayRect.Top, 0, originalTrayRect.Height, true);
+				RememberAppliedRect (originalTrayHandle);
+			}
 			if (originalRebarHandle != IntPtr.Zero)
 			{
 				int rebarWidth = visibleWidth - originalRebarRect.Left;
 				if (rebarWidth < 0) rebarWidth = 0;
 				MoveWindow (originalRebarHandle, originalRebarRect.Left, originalRebarRect.Top, rebarWidth, originalRebarRect.Height, true);
+				RememberAppliedRect (originalRebarHandle);
 			}
 			if (!ApplyTaskbarRegion (taskbarHwnd, 0, 0, visibleWidth, originalTaskbarRect.Height)) return false;
 			RefreshTaskbarWindows ();
@@ -513,9 +560,14 @@ namespace Sidebar
 			int visibleWidth = originalWidth - sidebarWidth;
 			if (visibleWidth <= 0) return false;
 			if (originalChildren.Count == 0) return false;
+			AdoptNativeGeometryIfChanged (originalTrayHandle);
+			AdoptNativeGeometryIfChanged (originalRebarHandle);
 			// Longhorn never shows the notification/tray area when its Sidebar overlaps the taskbar, including on the left.
 			if (originalTrayHandle != IntPtr.Zero)
+			{
 				MoveWindow (originalTrayHandle, originalTrayRect.Left, originalTrayRect.Top, 0, originalTrayRect.Height, true);
+				RememberAppliedRect (originalTrayHandle);
+			}
 			// Vista/7 Start is an owned top-level window that Explorer anchors: MoveWindow reports success but leaves it at
 			// the native left edge. Try to move it with the rest; if Explorer refuses, hide the orb while the left Sidebar
 			// covers its place and let the remaining taskbar fill the freed inset from the Sidebar edge instead of leaving
@@ -556,6 +608,7 @@ namespace Sidebar
 				}
 				if (newWidth < 0) newWidth = 0;
 				MoveWindow (child.Handle, newLeft, child.ClientRect.Top, newWidth, child.ClientRect.Height, true);
+				if (child.IsRebar) RememberAppliedRect (child.Handle);
 			}
 			if (!ApplyTaskbarRegion (taskbarHwnd, sidebarWidth, 0, originalWidth, originalTaskbarRect.Height)) return false;
 			RefreshTaskbarWindows ();
@@ -642,6 +695,10 @@ namespace Sidebar
 				if (originalTaskbarHandle != IntPtr.Zero)
 				{
 					SetWindowRgn (originalTaskbarHandle, IntPtr.Zero, true);
+					// Explorer may have re-laid out the tray while it was covered (for example after a new icon was
+					// registered). Keep that native geometry instead of overwriting it with the stale snapshot.
+					AdoptNativeGeometryIfChanged (originalTrayHandle);
+					AdoptNativeGeometryIfChanged (originalRebarHandle);
 					foreach (TaskbarChildSnapshot child in originalChildren)
 					{
 						// An anchored Vista/7 orb was hidden rather than moved while the left Sidebar covered it. Show it again

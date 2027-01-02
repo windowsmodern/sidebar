@@ -45,20 +45,28 @@ namespace WindowsModern.QuickLaunchTile
 			return Sidebar.StringNormalize.NNormalize (LinkPath)?.GetHashCode () ?? base.GetHashCode ();
 		}
 	}
-	// 用于存储 SCF 文件解析后的信息
+	// 用于存储 SCF（Shell Command File，INI 格式）解析后的信息
 	public class ScfInfo
 	{
 		public string FilePath { get; set; }        // SCF 文件自身的完整路径
 		public string Title { get; set; }           // 从文件名推断的标题，如“显示桌面”
-		public string CommandType { get; set; }     // 命令类型，如 "ToggleDesktop", "Explorer" 等
-		public string IconPath { get; set; }        // 图标路径，从 IconFile 解析
-		public int IconIndex { get; set; }          // 图标索引
+		public string CommandType { get; set; }     // [Taskbar] Command（如 ToggleDesktop/Explorer）；没有时保留 [Shell] Command
+		public string IconPath { get; set; }        // IconFile 的文件部分（已去引号，保留环境变量待使用处展开）
+		public int IconIndex { get; set; }          // IconFile 的索引；缺省或非法时为 0，支持负数资源 ID
 	}
+
+	/// <summary>
+	/// SCF 解析：按 Windows INI 习惯处理大小写无关的节/键、注释、引号与重复键；
+	/// 支持带 BOM 的 UTF-8/UTF-16 LE/BE/UTF-32、无 BOM 的 UTF-16 以及系统 ANSI（本地化中文路径）。
+	/// IconFile 支持 "path,index"、带引号且含逗号的路径、整串带引号的形式、纯路径和负数索引。
+	/// </summary>
 	public static class ScfParser
 	{
+		private static readonly Encoding StrictUtf8 = new UTF8Encoding (false, true);
+
 		public static ScfInfo Parse (string filePath)
 		{
-			if (!System.IO.File.Exists (filePath))
+			if (string.IsNullOrWhiteSpace (filePath) || !System.IO.File.Exists (filePath))
 				return null;
 
 			var info = new ScfInfo {
@@ -69,62 +77,187 @@ namespace WindowsModern.QuickLaunchTile
 
 			try
 			{
-				var lines = System.IO.File.ReadAllLines (filePath);
-				string currentSection = "";
+				string text = DecodeBytes (System.IO.File.ReadAllBytes (filePath));
+				string currentSection = string.Empty;
 
-				foreach (var line in lines)
+				foreach (var line in text.Split (new char [] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
 				{
-					// 移除前后空格，忽略空行和注释
-					var trimmedLine = line.Trim ();
-					if (string.IsNullOrEmpty (trimmedLine) || trimmedLine.StartsWith (";"))
+					var trimmedLine = line.Trim ('\uFEFF', '\0', ' ', '\t');
+					if (trimmedLine.Length == 0 || trimmedLine [0] == ';' || trimmedLine [0] == '#')
 						continue;
 
-					// 检查是否是 Section Header，如 "[Shell]"
-					if (trimmedLine.StartsWith ("[") && trimmedLine.EndsWith ("]"))
+					// Section Header：[Shell]；允许节名周围空格及右括号后的 ; 注释。
+					if (trimmedLine [0] == '[')
 					{
-						currentSection = trimmedLine.Trim ('[', ']').ToLower ();
-						continue;
+						int close = trimmedLine.IndexOf (']');
+						if (close > 1)
+						{
+							currentSection = trimmedLine.Substring (1, close - 1).Trim ().ToLowerInvariant ();
+							continue;
+						}
 					}
 
-					// 解析键值对
-					var match = Regex.Match (trimmedLine, @"^\s*(.*?)\s*=\s*(.*)\s*$");
-					if (match.Success)
+					int eq = trimmedLine.IndexOf ('=');
+					if (eq <= 0) continue;
+					string key = trimmedLine.Substring (0, eq).Trim ();
+					string value = trimmedLine.Substring (eq + 1).Trim ('\0', ' ', '\t');
+					if (key.Length == 0) continue;
+
+					if (string.Equals (currentSection, "Shell", StringComparison.OrdinalIgnoreCase))
 					{
-						var key = match.Groups [1].Value.Trim ();
-						var value = match.Groups [2].Value.Trim ();
-
-						if (currentSection == "shell")
+						if (string.Equals (key, "Command", StringComparison.OrdinalIgnoreCase))
 						{
-							if (key.ToLower () == "command")
-								info.CommandType = value;
-
-							else if (key.ToLower () == "iconfile")
-							{
-								// IconFile 的格式可能是 "path, index"，也可能是纯路径
-								var parts = value.Split (',');
-								info.IconPath = parts [0].Trim ().Trim ('"');
-								int index;
-								if (parts.Length > 1 && int.TryParse (parts [1].Trim (), out index))
-									info.IconIndex = index;
-							}
+							string command = Unquote (value);
+							if (!string.IsNullOrEmpty (command)) info.CommandType = command;
 						}
-						else if (currentSection == "taskbar")
+						else if (string.Equals (key, "IconFile", StringComparison.OrdinalIgnoreCase))
 						{
-							if (key.ToLower () == "command")
-								info.CommandType = value; // 覆盖或补充命令类型
+							string iconPath; int iconIndex;
+							ParseIconLocation (value, out iconPath, out iconIndex);
+							info.IconPath = iconPath;
+							info.IconIndex = iconIndex;
 						}
-						// 可以继续添加对 [IE] 节的解析，如果必要的话
+					}
+					else if (string.Equals (currentSection, "Taskbar", StringComparison.OrdinalIgnoreCase))
+					{
+						// Taskbar 命令代表实际 shell 动作（例如 ToggleDesktop）；空值不覆盖 Shell.Command。
+						if (string.Equals (key, "Command", StringComparison.OrdinalIgnoreCase))
+						{
+							string command = Unquote (value);
+							if (!string.IsNullOrEmpty (command)) info.CommandType = command;
+						}
 					}
 				}
 			}
 			catch
 			{
-				// 解析失败时，info.CommandType 可能为 null，界面可据此显示错误或忽略
+				// 解析失败时保留 FilePath/Title；未识别的字段保持默认，界面可据此忽略或回退 Shell 图标。
 			}
 
 			return info;
 		}
+
+		/// <summary>解码 SCF 字节。处理 BOM、无 BOM UTF-16 与 ANSI 回退，避免非 UTF-8 本地化路径乱码。</summary>
+		internal static string DecodeBytes (byte [] data)
+		{
+			if (data == null || data.Length == 0) return string.Empty;
+			int offset = 0;
+			Encoding encoding = null;
+
+			if (data.Length >= 4 && data [0] == 0xFF && data [1] == 0xFE && data [2] == 0x00 && data [3] == 0x00)
+			{
+				encoding = Encoding.UTF32; offset = 4;
+			}
+			else if (data.Length >= 4 && data [0] == 0x00 && data [1] == 0x00 && data [2] == 0xFE && data [3] == 0xFF)
+			{
+				encoding = new UTF32Encoding (true, true); offset = 4;
+			}
+			else if (data.Length >= 3 && data [0] == 0xEF && data [1] == 0xBB && data [2] == 0xBF)
+			{
+				encoding = Encoding.UTF8; offset = 3;
+			}
+			else if (data.Length >= 2 && data [0] == 0xFF && data [1] == 0xFE)
+			{
+				encoding = Encoding.Unicode; offset = 2;
+			}
+			else if (data.Length >= 2 && data [0] == 0xFE && data [1] == 0xFF)
+			{
+				encoding = Encoding.BigEndianUnicode; offset = 2;
+			}
+			else
+			{
+				// 无 BOM：SCF 的节名/键名/换行等 ASCII 字符在 UTF-16 中每隔一个字节为 0，可据此判定字节序。
+				if ((data.Length & 1) == 0)
+				{
+					int pairs = data.Length / 2;
+					int zerosEven = 0, zerosOdd = 0;
+					for (int i = 0; i < data.Length; i += 2)
+					{
+						if (data [i] == 0) zerosEven++;
+						if (data [i + 1] == 0) zerosOdd++;
+					}
+					if (pairs > 0 && zerosOdd > pairs / 4 && zerosOdd > zerosEven * 4) encoding = Encoding.Unicode;
+					else if (pairs > 0 && zerosEven > pairs / 4 && zerosEven > zerosOdd * 4) encoding = Encoding.BigEndianUnicode;
+				}
+				if (encoding == null)
+				{
+					try
+					{
+						// 严格校验 UTF-8；不合法则按系统 ANSI 代码页解码（GBK 等本地化 SCF）。
+						StrictUtf8.GetString (data);
+						encoding = StrictUtf8;
+					}
+					catch (DecoderFallbackException)
+					{
+						encoding = Encoding.Default;
+					}
+				}
+			}
+			string text = encoding.GetString (data, offset, data.Length - offset);
+			if (text.Length > 0 && text [0] == '\uFEFF') text = text.Substring (1);
+			return text;
+		}
+
+		/// <summary>去掉 Windows INI 值外层成对的 ASCII 双引号（不改动单引号或路径中的逗号）。</summary>
+		internal static string Unquote (string value)
+		{
+			if (value == null) return null;
+			value = value.Trim ();
+			if (value.Length >= 2 && value [0] == '"' && value [value.Length - 1] == '"')
+				value = value.Substring (1, value.Length - 2).Trim ();
+			return value;
+		}
+
+		/// <summary>
+		/// 拆 IconFile：只把“引号外最后一个逗号且其后为整数”当索引。
+		/// 支持纯路径、带逗号文件名、整串引号 ""path,index""、空格与 +/- 索引；非法索引按纯路径处理。
+		/// </summary>
+		internal static void ParseIconLocation (string raw, out string iconPath, out int iconIndex)
+		{
+			iconPath = null;
+			iconIndex = 0;
+			if (string.IsNullOrWhiteSpace (raw)) return;
+
+			string value = raw.Trim ();
+			// 整个 "path,index" 被一对引号包住时先剥外层，里面逗号才可被识别。
+			if (value.Length >= 2 && value [0] == '"' && value [value.Length - 1] == '"')
+				value = value.Substring (1, value.Length - 2).Trim ();
+			if (value.Length == 0) return;
+
+			int comma = LastCommaOutsideQuotes (value);
+			// 容忍不配对的引号："C:\path\app.exe,3 仍可按最后一个逗号拆出索引。
+			if (comma < 0 && value.IndexOf ('"') >= 0) comma = value.LastIndexOf (',');
+			if (comma >= 0)
+			{
+				string left = value.Substring (0, comma).Trim ().Trim ('"').Trim ();
+				string right = value.Substring (comma + 1).Trim ().Trim ('"').Trim ();
+				int parsed;
+				if (right.Length > 0 && int.TryParse (right, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out parsed))
+				{
+					iconIndex = parsed;
+					iconPath = left.Length == 0 ? null : left;
+					return;
+				}
+			}
+
+			iconPath = value.Trim ().Trim ('"').Trim ();
+			if (iconPath.Length == 0) iconPath = null;
+		}
+
+		private static int LastCommaOutsideQuotes (string value)
+		{
+			bool inQuotes = false;
+			int last = -1;
+			for (int i = 0; i < value.Length; i++)
+			{
+				char c = value [i];
+				if (c == '"') inQuotes = !inQuotes;
+				else if (c == ',' && !inQuotes) last = i;
+			}
+			return last;
+		}
 	}
+
 	/// <summary>用 COM IShellLink 读取 IDList 的 DESKTOPABSOLUTE 名称（用于 shell 项的身份/去重）。</summary>
 	internal static class ShellLinkInfo
 	{
@@ -1017,17 +1150,13 @@ namespace WindowsModern.QuickLaunchTile
 			else
 				Title = ShellInterop.GetDisplayName (info.LinkPath);
 
-			if (info != null && info.IsUwp)
-			{
-				// Metro/UWP 不填充 Description
-				Description = string.Empty;
-			}
-			else
-			{
-				Description = Title;
-				if (!string.IsNullOrWhiteSpace (info.Description))
-					Description += "\n" + info.Description;
-			}
+			// ToolTip 格式统一为：
+			//   info.Description 为空/纯空白 -> "<Name>"
+			//   否则                      -> "<Name>\n<Description>"
+			// 经典快捷方式与 Modern/UWP 共用同一规则；不回退显示 info.Aumid。
+			Description = Title ?? string.Empty;
+			if (info != null && !string.IsNullOrWhiteSpace (info.Description))
+				Description += "\n" + info.Description;
 
 			LeftClickCommand = new RelayCommand (() => {
 				try
@@ -1152,7 +1281,10 @@ namespace WindowsModern.QuickLaunchTile
 			FilePath = info?.FilePath;
 			Data = null; // ScfInfo 不是 ShortcutInfo
 			Title = ShellInterop.GetDisplayName (info.FilePath);
-			Description = info.CommandType;
+			// 与其它 QuickLaunch 项统一：Description 空白时 ToolTip 只有 Name；否则为 Name\nDescription。
+			Description = Title ?? string.Empty;
+			if (info != null && !string.IsNullOrWhiteSpace (info.CommandType))
+				Description += "\n" + info.CommandType;
 			IconSource = ExtractIconFromSCF (info);
 
 			//LeftClickCommand = new RelayCommand (() => {
@@ -1197,12 +1329,25 @@ namespace WindowsModern.QuickLaunchTile
 		}
 		private ImageSource ExtractIconFromSCF (ScfInfo info)
 		{
-			// 第一优先级：使用 Icon 属性指定的路径和索引
+			// 第一优先级：使用 IconFile 指定的路径和索引（解析器已处理引号/逗号/负数索引及编码）。
 			string iconPath = info.IconPath != null ? info.IconPath : null;
 			int iconIndex = info.IconIndex;
 
 			if (!string.IsNullOrEmpty (iconPath))
 			{
+				// 经典 SCF 常写裸文件名 IconFile=explorer.exe,3：相对路径按当前目录找不到时到 Windows/System32 解析。
+				string expanded = Environment.ExpandEnvironmentVariables (iconPath);
+				if (!System.IO.File.Exists (expanded) && !System.IO.Path.IsPathRooted (expanded) && expanded.IndexOf ('\\') < 0 && expanded.IndexOf ('/') < 0)
+				{
+					string windows = Environment.GetFolderPath (Environment.SpecialFolder.Windows);
+					string system32 = Environment.GetFolderPath (Environment.SpecialFolder.System);
+					foreach (string dir in new string [] { windows, system32 })
+					{
+						if (string.IsNullOrEmpty (dir)) continue;
+						string candidate = System.IO.Path.Combine (dir, expanded);
+						if (System.IO.File.Exists (candidate)) { iconPath = candidate; break; }
+					}
+				}
 				var result = ExtractIconFromFile (iconPath, iconIndex);
 				if (result != null)
 					return result;

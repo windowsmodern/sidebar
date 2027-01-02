@@ -692,6 +692,7 @@ namespace Sidebar
 							return true;
 						}
 						DetachUpdateBalloonHandlers ();
+						RefreshTrayIconRegistration ();
 						notifyIcon.ShowBalloonTip (
 							5000,
 							String.Format (
@@ -763,6 +764,7 @@ namespace Sidebar
 							return true;
 						}
 						DetachUpdateBalloonHandlers ();
+						RefreshTrayIconRegistration ();
 						notifyIcon.ShowBalloonTip (timeout, title, content, nin.Icon);
 						return true;
 					}
@@ -1664,6 +1666,7 @@ namespace Sidebar
 				notifyIcon.BalloonTipClosed += closed;
 				// NotifyIcon balloons have fixed title/body capacities. Long localized warnings are clipped with an ellipsis
 				// instead of letting the shell cut them at an arbitrary character.
+				RefreshTrayIconRegistration ();
 				notifyIcon.ShowBalloonTip (30000, LimitBalloonText (title, 63), LimitBalloonText (content, 255), System.Windows.Forms.ToolTipIcon.Info);
 				return true;
 			}
@@ -1673,6 +1676,26 @@ namespace Sidebar
 				return false;
 			}
 		}
+		/// <summary>
+		/// WinForms keeps its tray HICON registered separately from any balloon call. Re-register it right before a
+		/// balloon so NotifyHook can cache the real tray icon even when the icon was added before the hook started.
+		/// </summary>
+		private void RefreshTrayIconRegistration ()
+		{
+			if (notifyIcon == null) return;
+			var currentIcon = notifyIcon.Icon;
+			if (currentIcon == null) return;
+			try
+			{
+				notifyIcon.Icon = null;
+				notifyIcon.Icon = currentIcon;
+			}
+			catch
+			{
+				try { notifyIcon.Icon = currentIcon; } catch { }
+			}
+		}
+
 		private void DetachUpdateBalloonHandlers ()
 		{
 			if (notifyIcon != null)

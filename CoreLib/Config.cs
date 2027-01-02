@@ -29,7 +29,7 @@ namespace Sidebar
 			if (!Directory.Exists (folderPath) && autoCreate)
 				Directory.CreateDirectory (folderPath);
 			FolderPath = folderPath;
-			InitConfig = new InitConfig (Path.Combine (FolderPath, "config.ini"));
+			InitConfig = new InitConfig (Path.Combine (FolderPath, "Config.ini"));
 			XmlConfig = new XmlConfig (FolderPath);
 			try { lr = LocaleResources.CreateFromFile (Path.Combine (FolderPath, "Locale.xml")); } catch { lr = new LocaleResources (); }
 			try { pr = PathResources.CreateFromFile (Path.Combine (FolderPath, "Path.xml")); } catch { pr = new PathResources (); }

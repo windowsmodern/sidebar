@@ -650,6 +650,14 @@ namespace Sidebar
 		private void RunUpdateDownloadAsync ()
 		{
 			if (configWindowClosed || UpdateHelper.IsUpdateTaskActive) return;
+			if (string.IsNullOrEmpty (pendingInstallerPath) || !File.Exists (pendingInstallerPath))
+			{
+				// A verified download survives restarts; recover its actual file before offering to install it again.
+				string readyPath;
+				DownloadedUpdateRecord readyRecord;
+				if (UpdateHelper.TryGetReadyUpdateInstaller (out readyPath, out readyRecord))
+					pendingInstallerPath = readyPath;
+			}
 			if (!string.IsNullOrEmpty (pendingInstallerPath) && File.Exists (pendingInstallerPath))
 			{
 				ConfirmAndInstallUpdate ();

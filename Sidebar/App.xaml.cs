@@ -256,6 +256,7 @@ namespace Sidebar
 			SessionEnding += App_SessionEnding;
 			UpdateHelper.CleanupDownloadedUpdateCache ();
 			UpdateHelper.BeginAutoCheck ();
+			UpdateHelper.BeginUpdateReminders ();
 			ReleaseLargeResourcesAsync ();
 		}
 		private void SystemEvents_UserPreferenceChanged (object sender, UserPreferenceChangedEventArgs e)

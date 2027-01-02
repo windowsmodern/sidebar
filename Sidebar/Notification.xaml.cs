@@ -436,7 +436,11 @@ namespace Sidebar
 				wnd = new Notification ();
 				wnd.MessageTitle.Text = nin?.Title;
 				wnd.MessageContent.Text = nin?.Content;
-				wnd.Icon.Source = wnd.IconRef.Source = icon ?? wnd.Icon.Source;
+				// NotifyIconNotification2 carries the frozen bitmap for the popup. Prefer an explicit
+				// icon argument, then the payload's IconImage, and only then the XAML default placeholder.
+				var detailed = nin as NotifyIconNotification2;
+				ImageSource resolvedIcon = icon ?? detailed?.IconImage;
+				wnd.Icon.Source = wnd.IconRef.Source = resolvedIcon ?? wnd.Icon.Source;
 				wnd.UpdateTimeout (TimeSpan.FromSeconds ((nin?.Timeout ?? 30000) * 0.001));
 				noticeQueue.Enqueue (wnd);
 				if (noticeQueue.Count == 1) PopupNotificationQueue ();
@@ -489,26 +493,76 @@ namespace Sidebar
 	}
 	internal static class SoundHelper
 	{
-		[DllImport ("winmm.dll", SetLastError = true)]
+		[DllImport ("winmm.dll", SetLastError = true, CharSet = CharSet.Unicode)]
 		private static extern bool PlaySound (string pszSound, IntPtr hmod, uint fdwSound);
 		private const uint SND_ASYNC = 0x0001;
+		private const uint SND_NODEFAULT = 0x0002;
 		private const uint SND_FILENAME = 0x00020000;
+		private const uint SND_SYSTEM = 0x00200000;
+		private const string AppEventsRoot = @"AppEvents\Schemes\Apps\.Default\";
+
+		/// <summary>
+		/// Plays the sound Windows uses for a notification balloon on this OS and returns its length in ms.
+		/// Windows XP/Vista/7 use the classic SystemNotification balloon event (Windows XP Balloon.wav /
+		/// Windows Balloon.wav). Windows 8 and later use Notification.Default
+		/// (Windows Notify System Generic.wav); SystemNotification maps to a different sound there.
+		/// </summary>
 		public static int PlayNotificationAndGetDuration ()
 		{
-			string path = GetRegistrySoundPath (@"AppEvents\Schemes\Apps\.Default\Notification.Default\.Current");
-			if (string.IsNullOrEmpty (path))
+			string path = ResolveNotificationSoundPath ();
+			if (string.IsNullOrEmpty (path)) return 0;
+			path = Environment.ExpandEnvironmentVariables (path.Trim ().Trim ('"'));
+			if (!File.Exists (path)) return 0;
+			int ms = GetWavDuration (path);
+			uint flags = SND_FILENAME | SND_ASYNC | SND_NODEFAULT;
+			if (Environment.OSVersion.Version.Major >= 6) flags |= SND_SYSTEM;
+			PlaySound (path, IntPtr.Zero, flags);
+			return ms;
+		}
+		private static string ResolveNotificationSoundPath ()
+		{
+			System.Version version = Environment.OSVersion.Version;
+			bool useToastGeneric = version.Major > 6 || (version.Major == 6 && version.Minor >= 2);
+			string primary = useToastGeneric ? "Notification.Default" : "SystemNotification";
+			string secondary = useToastGeneric ? "SystemNotification" : "Notification.Default";
+			bool found;
+			string path = GetCurrentSoundPath (primary, out found);
+			if (found) return string.IsNullOrWhiteSpace (path) ? null : path; // present but empty means the user disabled it
+			path = GetRegistrySoundPath (AppEventsRoot + primary + @"\.Default");
+			if (!string.IsNullOrEmpty (path)) return path;
+			path = GetCurrentSoundPath (secondary, out found);
+			if (found) return string.IsNullOrWhiteSpace (path) ? null : path;
+			path = GetRegistrySoundPath (AppEventsRoot + secondary + @"\.Default");
+			if (!string.IsNullOrEmpty (path)) return path;
+			// Registry-free fallback: never substitute an error/asterisk beep for the notification sound.
+			string media = System.IO.Path.Combine (Environment.GetFolderPath (Environment.SpecialFolder.Windows), "Media");
+			string fileName;
+			if (useToastGeneric) fileName = "Windows Notify System Generic.wav";
+			else if (version.Major >= 6) fileName = "Windows Balloon.wav";
+			else fileName = "Windows XP Balloon.wav";
+			path = System.IO.Path.Combine (media, fileName);
+			return File.Exists (path) ? path : null;
+		}
+		/// <summary>
+		/// Returns the per-user current sound for an event. found distinguishes a missing event from
+		/// a present but empty value (which means no sound).
+		/// </summary>
+		private static string GetCurrentSoundPath (string eventName, out bool found)
+		{
+			found = false;
+			try
 			{
-				path = GetRegistrySoundPath (@"AppEvents\Schemes\Apps\.Default\SystemNotification\.Current");
+				using (RegistryKey key = Registry.CurrentUser.OpenSubKey (AppEventsRoot + eventName + @"\.Current"))
+				{
+					if (key == null) return null;
+					found = true;
+					return key.GetValue (null) as string;
+				}
 			}
-			if (!string.IsNullOrEmpty (path))
+			catch
 			{
-				path = Environment.ExpandEnvironmentVariables (path);
-				int ms = GetWavDuration (path);
-				PlaySound (path, IntPtr.Zero, SND_FILENAME | SND_ASYNC);
-				return ms;
+				return null;
 			}
-			SystemSounds.Asterisk.Play ();
-			return 0;
 		}
 		private static string GetRegistrySoundPath (string keyPath)
 		{

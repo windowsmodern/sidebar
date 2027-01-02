@@ -677,7 +677,7 @@ namespace WindowsModern.NotificationHistoryTile
 
 			var storeData = new NotificationStoreData {
 				TimeStampUtc = data.TimestampUtc,
-				IconFileName = SaveIconToFile (data.HIcon),
+				IconFileName = SaveIconToFile (data),
 				InfoTitle = data.InfoTitle,
 				Info = data.Info,
 				Timeout = (int)(data.Timeout ?? 0),
@@ -689,6 +689,38 @@ namespace WindowsModern.NotificationHistoryTile
 			// 调用已有的 Add(NotificationStoreData) 完成实际添加与事件触发
 			Add (storeData);
 			return storeData;
+		}
+
+		/// <summary>
+		/// Resolves and persists the icon for a captured notification. Prefer the sender's original
+		/// multi-resolution ICO (all frames kept intact), then the rendered PNG fallback, then legacy
+		/// HICON or InfoType system icons. Returns an empty string when no icon is available.
+		/// </summary>
+		private string SaveIconToFile (NotificationData data)
+		{
+			if (data == null) return string.Empty;
+			if (data.HasEmbeddedIco)
+			{
+				try
+				{
+					string savedIco = SaveEncodedIconToFile (data.IconIco);
+					if (!string.IsNullOrEmpty (savedIco)) return savedIco;
+				}
+				catch { }
+			}
+			if (data.HasEmbeddedPng)
+			{
+				try
+				{
+					string savedPng = SaveEncodedIconToFile (data.IconPng);
+					if (!string.IsNullOrEmpty (savedPng)) return savedPng;
+				}
+				catch { }
+			}
+			string legacy = SaveIconToFile (data.HIcon);
+			if (!string.IsNullOrEmpty (legacy)) return legacy;
+			IntPtr systemIcon = IconHelper.GetSystemIconHandle (data.InfoType);
+			return systemIcon == IntPtr.Zero ? string.Empty : SaveIconToFile (systemIcon);
 		}
 
 		/// <summary>
@@ -715,13 +747,19 @@ namespace WindowsModern.NotificationHistoryTile
 				return string.Empty;
 			}
 
-			if (pngBytes == null || pngBytes.Length == 0)
+			return SaveEncodedIconToFile (pngBytes);
+		}
+
+		/// <summary>Persists already encoded icon bytes (original ICO or fallback PNG) using the content hash as an extensionless file name.</summary>
+		private string SaveEncodedIconToFile (byte [] encodedBytes)
+		{
+			if (encodedBytes == null || encodedBytes.Length == 0)
 				return string.Empty;
 
 			string imagesDir = Path.Combine (basedir, "Images");
 			Directory.CreateDirectory (imagesDir);
 
-			string hash = ComputeHash (pngBytes);
+			string hash = ComputeHash (encodedBytes);
 			string filePath = Path.Combine (imagesDir, hash);
 
 			// 已存在相同图片则直接复用
@@ -730,7 +768,7 @@ namespace WindowsModern.NotificationHistoryTile
 				string tempPath = Path.Combine (imagesDir, Guid.NewGuid ().ToString ("N") + ".tmp");
 				try
 				{
-					File.WriteAllBytes (tempPath, pngBytes);
+					File.WriteAllBytes (tempPath, encodedBytes);
 
 					try
 					{

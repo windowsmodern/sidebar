@@ -52,15 +52,18 @@ namespace Sidebar
 		{
 			[DllImport ("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
 			private static extern IntPtr GetModuleHandle (string lpModuleName);
-			[DllImport ("kernel32.dll", CharSet = CharSet.Ansi, SetLastError = true, ExactSpelling = true)]
-			private static extern IntPtr GetProcAddress (IntPtr hModule, string lpProcName);
+			// GetProcAddress recognizes an ordinal only when lpProcName is MAKEINTRESOURCE(ordinal).
+			// Passing the string "#113" is treated as an export name and returns NULL even when ordinal 113 exists.
+			[DllImport ("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+			private static extern IntPtr GetProcAddress (IntPtr hModule, IntPtr lpProcName);
+			private static readonly IntPtr DwmpActivateLivePreviewOrdinal = new IntPtr (113);
 			internal static bool IsExportAvailable ()
 			{
 				try
 				{
 					IntPtr hMod = GetModuleHandle ("dwmapi.dll");
 					if (hMod == IntPtr.Zero) return false;
-					return GetProcAddress (hMod, "#113") != IntPtr.Zero;
+					return GetProcAddress (hMod, DwmpActivateLivePreviewOrdinal) != IntPtr.Zero;
 				}
 				catch { return false; }
 			}

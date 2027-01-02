@@ -172,7 +172,7 @@ namespace WindowsModern.NotificationHistoryTile
 					Content = notification.Info,
 					Title = notification.InfoTitle,
 					Timeout = (int)(notification.Timeout ?? 30),
-					IconImage = IconHelper.FromHIcon (notification.HIcon)
+					IconImage = IconHelper.FromNotification (notification)
 				};
 
 				if (stored != null)

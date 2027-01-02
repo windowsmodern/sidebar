@@ -424,6 +424,44 @@
 	</Style>
 
 	<!-- ===== Notification ===== -->
+	<!-- Keep the classic transparent TextArea look independent of the default theme. -->
+	<Style x:Key="NotificationTextAreaOuterBorder" TargetType="Border">
+		<Setter Property="BorderBrush">
+			<Setter.Value>
+				<LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+					<GradientStop Offset="0" Color="#55BABEC0" />
+					<GradientStop Offset="0.5" Color="#55FFFFFF" />
+					<GradientStop Offset="1" Color="#55BABEC0" />
+				</LinearGradientBrush>
+			</Setter.Value>
+		</Setter>
+		<Setter Property="Margin" Value="20,15,5,0" />
+		<Setter Property="CornerRadius" Value="4" />
+		<Setter Property="BorderThickness" Value="0" />
+	</Style>
+	<Style x:Key="NotificationTextAreaInnerBorder" TargetType="Border">
+		<Setter Property="BorderBrush">
+			<Setter.Value>
+				<LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+					<GradientStop Offset="0" Color="#5554585A" />
+					<GradientStop Offset="0.25" Color="#55D0D8DA" />
+					<GradientStop Offset="0.5" Color="#00FFFFFF" />
+					<GradientStop Offset="0.75" Color="#55D0D8DA" />
+					<GradientStop Offset="1" Color="#5554585A" />
+				</LinearGradientBrush>
+			</Setter.Value>
+		</Setter>
+		<Setter Property="CornerRadius" Value="3" />
+		<Setter Property="BorderThickness" Value="0" />
+	</Style>
+	<Style x:Key="NotificationTextAreaTextPart" TargetType="Border">
+		<Setter Property="BorderBrush" Value="#05FFFFFF" />
+		<Setter Property="CornerRadius" Value="2" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Margin" Value="0" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
 	<Style x:Key="NotificationBaseBackground" TargetType="Border">
 		<Setter Property="Background" Value="#070707" />
 		<Setter Property="CornerRadius" Value="5" />

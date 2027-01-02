@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -813,6 +813,7 @@ namespace Sidebar
 				WorkingDirectory = Path.GetDirectoryName (installerPath),
 				UseShellExecute = true
 			});
+			OnUpdateInstallStartedForReminders ();
 		}
 
 		public static void OpenUrl (string url)
@@ -906,8 +907,7 @@ namespace Sidebar
 				// Completion of an automatic attempt (success or failure) is recorded by the auto-check scheduler.
 				if (autoAttemptNumber >= 0) OnAutoCheckAttemptSucceeded (autoAttemptNumber);
 				RaiseUpdateTaskChanged (completed);
-				if (notifyOnUpdate && result != null && result.IsUpdateAvailable && result.LatestMain != null)
-					ShowUpdateNotificationOnUiThread (result);
+				HandleUpdateCheckCompletedForReminders (result, notifyOnUpdate);
 			}
 			catch (Exception ex)
 			{
@@ -939,7 +939,8 @@ namespace Sidebar
 				currentUpdateTask = state;
 				currentUpdateTaskCancellation = cancellation;
 			}
-			// A new accepted download invalidates any older cached installer/version record.
+			// Suppress reminders first, then invalidate any older cached installer/version record.
+			OnUpdateDownloadStartedForReminders ();
 			ClearDownloadedUpdateCache ();
 			try
 			{
@@ -950,6 +951,7 @@ namespace Sidebar
 			catch (Exception ex)
 			{
 				CompleteUpdateTaskFailure (state.TaskId, UpdateTaskKind.Download, result, ex);
+				OnUpdateDownloadEndedForReminders ();
 				return false;
 			}
 		}
@@ -1003,18 +1005,20 @@ namespace Sidebar
 				}
 				if (canceledAfterSave) throw new OperationCanceledException (token);
 				RaiseUpdateTaskChanged (snapshot);
-				// A background/completed update always tells the user that installation continues from Properties.
-				ShowDownloadedUpdateMessageOnUiThread ();
+				// The verified installer is ready: send an install-ready tray notice now and re-arm every 5 minutes.
+				OnInstallerReadyForReminders (installerPath, result);
 			}
 			catch (OperationCanceledException)
 			{
 				if (!string.IsNullOrEmpty (installerPath)) TryDeleteFile (installerPath);
 				ClearDownloadedUpdateCache ();
 				CompleteUpdateTaskCanceled (taskId, result);
+				OnUpdateDownloadEndedForReminders ();
 			}
 			catch (Exception ex)
 			{
 				CompleteUpdateTaskFailure (taskId, UpdateTaskKind.Download, result, ex);
+				OnUpdateDownloadEndedForReminders ();
 			}
 		}
 
@@ -1054,7 +1058,11 @@ namespace Sidebar
 			{
 				try { cancellation.Cancel (); } catch { }
 			}
-			if (discardReady) ClearDownloadedUpdateCache ();
+			if (discardReady)
+			{
+				OnReadyInstallerDiscardedForReminders ();
+				ClearDownloadedUpdateCache ();
+			}
 			RaiseUpdateTaskChanged (next);
 			return true;
 		}
@@ -1101,23 +1109,543 @@ namespace Sidebar
 			try { app.Dispatcher.BeginInvoke (new Action (() => ShowUpdateNotification (result))); } catch { }
 		}
 
-		private static void ShowDownloadedUpdateMessageOnUiThread ()
+		#endregion
+
+		#region Periodic tray reminders
+		private const long UpdateAvailableReminderIntervalMs = 30L * 60L * 1000L;
+		private const long UpdateReadyReminderIntervalMs = 5L * 60L * 1000L;
+		private const long UpdateReminderMaxTimerDueMs = 24L * 60L * 60L * 1000L;
+
+		private enum UpdateReminderKind
+		{
+			None,
+			UpdateAvailable,
+			InstallerReady
+		}
+
+		private static readonly object updateReminderLock = new object ();
+		private static Timer updateReminderTimer;
+		private static int updateReminderTickRunning;
+		private static UpdateReminderKind updateReminderKind = UpdateReminderKind.None;
+		private static DateTime updateReminderNextDueUtc = DateTime.MinValue;
+		private static UpdateCheckResult updateReminderAvailableResult;
+		private static DateTime updateReminderAvailableDueUtc = DateTime.MinValue;
+		private static string updateReminderReadyInstallerPath;
+		private static DateTime updateReminderReadyDueUtc = DateTime.MinValue;
+		private const int StartupReminderHookRetryMs = 250;
+		private const int StartupReminderHookStableMs = 500;
+		private const int StartupReminderHookMaxWaitMs = 30000;
+		private static bool updateReminderDownloading;
+		private static bool updateReminderInstallStarted;
+		private static bool updateReminderWaitingForStartupHook;
+		private static DateTime updateReminderHookWaitStartedUtc;
+		private static DateTime updateReminderHookReadySinceUtc;
+		private static string updateAvailableReminderStatePathOverride;
+
+		private sealed class PersistedAvailableUpdate
+		{
+			public string Version { get; set; }
+			public string TagName { get; set; }
+			public string Name { get; set; }
+			public string HtmlUrl { get; set; }
+			public long ReleaseId { get; set; }
+			public long FoundUtcTicks { get; set; }
+		}
+
+		/// <summary>
+		/// Returns the verified cached installer only when both its pending-update record and the actual
+		/// non-empty file with the recorded length exist. Used before every install-ready tray reminder.
+		/// </summary>
+		public static bool TryGetReadyUpdateInstaller (out string installerPath, out DownloadedUpdateRecord record)
+		{
+			installerPath = null;
+			record = null;
+			try
+			{
+				var candidate = GetDownloadedUpdateRecord ();
+				if (candidate == null) return false;
+				string directory = GetUpdateDownloadFolder ();
+				string fileName = Path.GetFileName (candidate.FileName ?? string.Empty);
+				if (string.IsNullOrEmpty (fileName)) return false;
+				string fullPath = Path.GetFullPath (Path.Combine (directory, fileName));
+				if (!IsReadyInstallerFileAvailable (fullPath, candidate)) return false;
+				installerPath = fullPath;
+				record = candidate;
+				return true;
+			}
+			catch { return false; }
+		}
+
+		private static bool IsReadyInstallerFileAvailable (string installerPath, DownloadedUpdateRecord record = null)
+		{
+			if (string.IsNullOrWhiteSpace (installerPath)) return false;
+			try
+			{
+				var info = new FileInfo (installerPath);
+				if (!info.Exists || info.Length <= 0) return false;
+				if (record != null && record.Length > 0 && info.Length != record.Length) return false;
+				return true;
+			}
+			catch { return false; }
+		}
+
+		private static void ShowReadyUpdateReminderOnUiThread ()
 		{
 			var app = Application.Current;
 			if (app == null) return;
-			try { app.Dispatcher.BeginInvoke (new Action (() => ShowDownloadedUpdateMessage ())); } catch { }
+			try { app.Dispatcher.BeginInvoke (new Action (() => ShowReadyUpdateReminder ())); } catch { }
 		}
 
-		private static void ShowDownloadedUpdateMessage ()
+		private static void ShowReadyUpdateReminder ()
 		{
 			try
 			{
-				var resources = App.ProgramFolder.StringResources;
+				// Reuse the existing downloaded-update wording; the reminder goes through the tray NotifyIcon.
 				string title = GetUpdateText ("CONFIG_UPDATE_NOTICE_DOWNLOADED_TITLE");
 				string content = GetUpdateText ("CONFIG_UPDATE_NOTICE_CONTENT");
-				MessageBox.Show (content, title, MessageBoxButton.OK, MessageBoxImage.Information);
+				var app = Application.Current;
+				var sidebar = app == null ? null : app.MainWindow as SidebarWindow;
+				if (sidebar == null) return;
+				sidebar.ShowUpdateAvailableNotification (title, content);
 			}
 			catch { }
+		}
+
+		private static void RecomputeUpdateReminderStateLocked ()
+		{
+			if (updateReminderInstallStarted)
+			{
+				updateReminderKind = UpdateReminderKind.None;
+				updateReminderNextDueUtc = DateTime.MinValue;
+				return;
+			}
+			if (!string.IsNullOrEmpty (updateReminderReadyInstallerPath))
+			{
+				if (IsReadyInstallerFileAvailable (updateReminderReadyInstallerPath))
+				{
+					updateReminderKind = UpdateReminderKind.InstallerReady;
+					if (updateReminderReadyDueUtc == DateTime.MinValue)
+						updateReminderReadyDueUtc = DateTime.UtcNow.AddMilliseconds (UpdateReadyReminderIntervalMs);
+					updateReminderNextDueUtc = updateReminderReadyDueUtc;
+					return;
+				}
+				updateReminderReadyInstallerPath = null;
+				updateReminderReadyDueUtc = DateTime.MinValue;
+				if (IsAvailableReminderCandidateLocked ())
+					updateReminderAvailableDueUtc = DateTime.UtcNow.AddMilliseconds (UpdateAvailableReminderIntervalMs);
+			}
+			if (!updateReminderDownloading && IsAvailableReminderCandidateLocked ())
+			{
+				if (updateReminderAvailableDueUtc == DateTime.MinValue)
+					updateReminderAvailableDueUtc = DateTime.UtcNow.AddMilliseconds (UpdateAvailableReminderIntervalMs);
+				updateReminderKind = UpdateReminderKind.UpdateAvailable;
+				updateReminderNextDueUtc = updateReminderAvailableDueUtc;
+				return;
+			}
+			updateReminderKind = UpdateReminderKind.None;
+			updateReminderNextDueUtc = DateTime.MinValue;
+		}
+
+		private static bool IsAvailableReminderCandidateLocked ()
+		{
+			var result = updateReminderAvailableResult;
+			return result != null && result.IsUpdateAvailable && result.LatestMain != null;
+		}
+
+		private static void ScheduleUpdateReminderTimer ()
+		{
+			try
+			{
+				lock (updateReminderLock)
+				{
+					if (updateReminderTimer == null) return;
+					RecomputeUpdateReminderStateLocked ();
+					if (updateReminderKind == UpdateReminderKind.None || updateReminderNextDueUtc == DateTime.MinValue)
+					{
+						updateReminderTimer.Change (Timeout.Infinite, Timeout.Infinite);
+						return;
+					}
+					double delay = (updateReminderNextDueUtc - DateTime.UtcNow).TotalMilliseconds;
+					long dueMs = (long) Math.Min (UpdateReminderMaxTimerDueMs, Math.Max (0, Math.Ceiling (delay)));
+					updateReminderTimer.Change (dueMs, Timeout.Infinite);
+				}
+			}
+			catch { }
+		}
+
+		private static bool IsNotifyServerProcessRunning ()
+		{
+			try
+			{
+				foreach (Process process in Process.GetProcessesByName ("NotifyServer"))
+				{
+					try { if (!process.HasExited) return true; }
+					finally { process.Dispose (); }
+				}
+			}
+			catch { }
+			return false;
+		}
+
+		/// <summary>
+		/// Shows one periodic tray reminder when its absolute UTC deadline has arrived and advances the
+		/// next deadline: 30 minutes while a newer release is known, 5 minutes while a verified cached
+		/// installer exists. A missing cached file cancels install-ready reminders immediately.
+		/// </summary>
+		internal static bool RunUpdateReminderIfDue ()
+		{
+			UpdateCheckResult availableResult = null;
+			bool showReady = false;
+			UpdateReminderKind kind;
+			lock (updateReminderLock)
+			{
+				RecomputeUpdateReminderStateLocked ();
+				kind = updateReminderKind;
+				if (kind == UpdateReminderKind.None) return false;
+				DateTime now = DateTime.UtcNow;
+				if (now < updateReminderNextDueUtc) return false;
+				// A reminder restored from the previous process must go through the Notification Tile hook so its
+				// tray icon is rendered. Wait briefly for NotifyServer (started later by the tile) instead of
+				// letting the first balloon escape to the native shell before the hook is installed.
+				if (updateReminderWaitingForStartupHook && string.IsNullOrEmpty (updateAvailableReminderStatePathOverride))
+				{
+					bool running = IsNotifyServerProcessRunning ();
+					if (running && updateReminderHookReadySinceUtc == DateTime.MinValue) updateReminderHookReadySinceUtc = now;
+					if (!running) updateReminderHookReadySinceUtc = DateTime.MinValue;
+					bool stable = running && (now - updateReminderHookReadySinceUtc).TotalMilliseconds >= StartupReminderHookStableMs;
+					bool graceExpired = (now - updateReminderHookWaitStartedUtc).TotalMilliseconds >= StartupReminderHookMaxWaitMs;
+					if (!stable && !graceExpired)
+					{
+						DateTime retry = now.AddMilliseconds (StartupReminderHookRetryMs);
+						if (kind == UpdateReminderKind.InstallerReady) updateReminderReadyDueUtc = retry;
+						else updateReminderAvailableDueUtc = retry;
+						updateReminderNextDueUtc = retry;
+						return false;
+					}
+					updateReminderWaitingForStartupHook = false;
+				}
+				if (kind == UpdateReminderKind.InstallerReady)
+				{
+					if (!IsReadyInstallerFileAvailable (updateReminderReadyInstallerPath))
+					{
+						RecomputeUpdateReminderStateLocked ();
+						return false;
+					}
+					updateReminderReadyDueUtc = now.AddMilliseconds (UpdateReadyReminderIntervalMs);
+					updateReminderNextDueUtc = updateReminderReadyDueUtc;
+					showReady = true;
+				}
+				else
+				{
+					availableResult = updateReminderAvailableResult;
+					if (availableResult == null) return false;
+					updateReminderAvailableDueUtc = now.AddMilliseconds (UpdateAvailableReminderIntervalMs);
+					updateReminderNextDueUtc = updateReminderAvailableDueUtc;
+				}
+			}
+			if (showReady) ShowReadyUpdateReminderOnUiThread ();
+			else ShowUpdateNotificationOnUiThread (availableResult);
+			return true;
+		}
+
+		private static void UpdateReminderTimerCallback (object state)
+		{
+			if (Interlocked.Exchange (ref updateReminderTickRunning, 1) != 0) return;
+			try { RunUpdateReminderIfDue (); }
+			catch { }
+			finally
+			{
+				Interlocked.Exchange (ref updateReminderTickRunning, 0);
+				ScheduleUpdateReminderTimer ();
+			}
+		}
+
+		private static void RestoreReadyUpdateTask (string installerPath)
+		{
+			try
+			{
+				UpdateTaskState restored = null;
+				long length = 0;
+				var info = new FileInfo (installerPath);
+				if (info.Exists) length = info.Length;
+				lock (updateTaskLock)
+				{
+					if (currentUpdateTask.IsActive || currentUpdateTask.Kind != UpdateTaskKind.None) return;
+					long id = ++updateTaskSequence;
+					restored = new UpdateTaskState (id, UpdateTaskKind.Download, UpdateTaskPhase.InstallerReady, false,
+						null, installerPath, Path.GetFileName (installerPath), length, length, null);
+					currentUpdateTask = restored;
+				}
+				RaiseUpdateTaskChanged (restored);
+			}
+			catch { }
+		}
+
+		private static string GetAvailableUpdateReminderStatePath ()
+		{
+			if (!string.IsNullOrEmpty (updateAvailableReminderStatePathOverride)) return updateAvailableReminderStatePathOverride;
+			return Path.Combine (App.CurrentUserFolder.FolderPath, "update-available.state");
+		}
+
+		/// <summary>Removes the persisted positive finding after a successful check confirms no newer version is offered.</summary>
+		private static void ClearPersistedAvailableUpdate ()
+		{
+			try
+			{
+				string path = GetAvailableUpdateReminderStatePath ();
+				if (File.Exists (path)) File.Delete (path);
+			}
+			catch { }
+		}
+
+		/// <summary>
+		/// Remembers a successfully discovered newer main release so the next process start can announce it
+		/// without waiting for (or forcing) another network check. Failures never call this method.
+		/// </summary>
+		private static void SavePersistedAvailableUpdate (UpdateCheckResult result)
+		{
+			try
+			{
+				if (result == null || !result.IsUpdateAvailable || result.LatestMain == null) return;
+				var release = result.LatestMain;
+				var parsed = release.ParsedVersion ?? ParseVersionLoose (release.DisplayVersion);
+				if (parsed == null) return;
+				var record = new PersistedAvailableUpdate {
+					Version = parsed.ToString (),
+					TagName = release.TagName,
+					Name = release.Name,
+					HtmlUrl = release.HtmlUrl,
+					ReleaseId = release.Id,
+					FoundUtcTicks = DateTime.UtcNow.Ticks
+				};
+				string path = GetAvailableUpdateReminderStatePath ();
+				string directory = Path.GetDirectoryName (path);
+				if (!string.IsNullOrEmpty (directory) && !Directory.Exists (directory)) Directory.CreateDirectory (directory);
+				string temp = path + ".tmp";
+				File.WriteAllText (temp, JsonConvert.SerializeObject (record, Formatting.None));
+				if (File.Exists (path)) File.Delete (path);
+				File.Move (temp, path);
+			}
+			catch { }
+		}
+
+		/// <summary>Loads the last successfully discovered offer, rejecting it when the installed version has caught up.</summary>
+		private static UpdateCheckResult TryLoadPersistedAvailableUpdate ()
+		{
+			try
+			{
+				string path = GetAvailableUpdateReminderStatePath ();
+				if (!File.Exists (path)) return null;
+				var record = JsonConvert.DeserializeObject <PersistedAvailableUpdate> (File.ReadAllText (path));
+				if (record == null || string.IsNullOrWhiteSpace (record.Version)) return null;
+				var offered = ParseVersionLoose (record.Version);
+				if (offered == null) return null;
+				string currentText = AppVersionHelper.GetMainExeFileVersion ();
+				var current = ParseVersionLoose (currentText);
+				if (current != null && offered <= current)
+				{
+					ClearPersistedAvailableUpdate ();
+					return null;
+				}
+				return new UpdateCheckResult {
+					IsUpdateAvailable = true,
+					CurrentVersion = current,
+					CurrentVersionText = currentText,
+					LatestMain = new UpdateReleaseInfo {
+						Id = record.ReleaseId,
+						Kind = UpdateReleaseKind.Main,
+						TagName = record.TagName ?? record.Version,
+						Name = record.Name ?? record.TagName ?? record.Version,
+						HtmlUrl = record.HtmlUrl,
+						ParsedVersion = offered
+					}
+				};
+			}
+			catch { return null; }
+		}
+
+		/// <summary>
+		/// Starts the process-lifetime reminder timer and restores state from disk. The last successfully found
+		/// newer release is announced immediately and then every 30 minutes; an already verified installer
+		/// takes priority, is announced immediately, and repeats every 5 minutes.
+		/// </summary>
+		public static void BeginUpdateReminders ()
+		{
+			string restoredPath = null;
+			bool restoredAvailable = false;
+			lock (updateReminderLock)
+			{
+				if (updateReminderInstallStarted) return;
+				if (updateReminderTimer == null)
+				{
+					updateReminderTimer = new Timer (UpdateReminderTimerCallback, null, Timeout.Infinite, Timeout.Infinite);
+					var persistedAvailable = TryLoadPersistedAvailableUpdate ();
+					if (persistedAvailable != null)
+					{
+						updateReminderAvailableResult = persistedAvailable;
+						updateReminderAvailableDueUtc = DateTime.UtcNow;
+						restoredAvailable = true;
+					}
+					string cachedPath;
+					DownloadedUpdateRecord cachedRecord;
+					if (TryGetReadyUpdateInstaller (out cachedPath, out cachedRecord))
+					{
+						updateReminderReadyInstallerPath = cachedPath;
+						updateReminderReadyDueUtc = DateTime.UtcNow;
+						updateReminderDownloading = false;
+						restoredPath = cachedPath;
+					}
+					if (restoredPath != null || restoredAvailable)
+					{
+						updateReminderWaitingForStartupHook = true;
+						updateReminderHookWaitStartedUtc = DateTime.UtcNow;
+						updateReminderHookReadySinceUtc = DateTime.MinValue;
+						RecomputeUpdateReminderStateLocked ();
+					}
+				}
+			}
+			if (restoredPath != null)
+			{
+				RestoreReadyUpdateTask (restoredPath);
+				RunUpdateReminderIfDue ();
+			}
+			else if (restoredAvailable)
+			{
+				RunUpdateReminderIfDue ();
+			}
+			ScheduleUpdateReminderTimer ();
+		}
+
+		private static bool IsSameAvailableOffer (UpdateCheckResult previous, UpdateCheckResult current)
+		{
+			if (previous == null || current == null || previous.LatestMain == null || current.LatestMain == null) return false;
+			if (previous.LatestMain.ParsedVersion != null && current.LatestMain.ParsedVersion != null)
+				return previous.LatestMain.ParsedVersion == current.LatestMain.ParsedVersion;
+			return string.Equals (previous.LatestMain.DisplayVersion, current.LatestMain.DisplayVersion, StringComparison.OrdinalIgnoreCase);
+		}
+
+		private static void HandleUpdateCheckCompletedForReminders (UpdateCheckResult result, bool notifyOnUpdate)
+		{
+			if (result == null) return;
+			bool notifyAvailable = false;
+			lock (updateReminderLock)
+			{
+				if (updateReminderInstallStarted) return;
+				RecomputeUpdateReminderStateLocked ();
+				if (result.IsUpdateAvailable && result.LatestMain != null)
+				{
+					bool readyActive = updateReminderKind == UpdateReminderKind.InstallerReady;
+					bool alreadyAvailable = updateReminderKind == UpdateReminderKind.UpdateAvailable && updateReminderAvailableDueUtc != DateTime.MinValue;
+					bool firstDiscovery = !alreadyAvailable || !IsSameAvailableOffer (updateReminderAvailableResult, result);
+					updateReminderAvailableResult = result;
+					updateReminderWaitingForStartupHook = false;
+					SavePersistedAvailableUpdate (result);
+					if (!readyActive && !updateReminderDownloading)
+					{
+						if (firstDiscovery)
+							updateReminderAvailableDueUtc = DateTime.UtcNow.AddMilliseconds (UpdateAvailableReminderIntervalMs);
+						RecomputeUpdateReminderStateLocked ();
+						// Automatic success at the initial discovery keeps the existing immediate balloon.
+						// Rechecking an already-known same version does not disturb the 30-minute cadence.
+						notifyAvailable = notifyOnUpdate && firstDiscovery && updateReminderKind == UpdateReminderKind.UpdateAvailable;
+					}
+					else
+					{
+						RecomputeUpdateReminderStateLocked ();
+					}
+				}
+				else
+				{
+					updateReminderAvailableResult = null;
+					updateReminderAvailableDueUtc = DateTime.MinValue;
+					updateReminderWaitingForStartupHook = false;
+					ClearPersistedAvailableUpdate ();
+					RecomputeUpdateReminderStateLocked ();
+				}
+			}
+			ScheduleUpdateReminderTimer ();
+			if (notifyAvailable) ShowUpdateNotificationOnUiThread (result);
+		}
+
+		private static void OnUpdateDownloadStartedForReminders ()
+		{
+			lock (updateReminderLock)
+			{
+				if (updateReminderInstallStarted) return;
+				updateReminderDownloading = true;
+				updateReminderWaitingForStartupHook = false;
+				updateReminderReadyInstallerPath = null;
+				updateReminderReadyDueUtc = DateTime.MinValue;
+				RecomputeUpdateReminderStateLocked ();
+			}
+			ScheduleUpdateReminderTimer ();
+		}
+
+		private static void OnUpdateDownloadEndedForReminders ()
+		{
+			lock (updateReminderLock)
+			{
+				if (updateReminderInstallStarted) return;
+				updateReminderDownloading = false;
+				if (!IsReadyInstallerFileAvailable (updateReminderReadyInstallerPath))
+				{
+					updateReminderReadyInstallerPath = null;
+					updateReminderReadyDueUtc = DateTime.MinValue;
+				}
+				if (updateReminderReadyInstallerPath == null && IsAvailableReminderCandidateLocked ())
+					updateReminderAvailableDueUtc = DateTime.UtcNow.AddMilliseconds (UpdateAvailableReminderIntervalMs);
+				RecomputeUpdateReminderStateLocked ();
+			}
+			ScheduleUpdateReminderTimer ();
+		}
+
+		private static void OnReadyInstallerDiscardedForReminders ()
+		{
+			lock (updateReminderLock)
+			{
+				if (updateReminderInstallStarted) return;
+				updateReminderDownloading = false;
+				updateReminderReadyInstallerPath = null;
+				updateReminderReadyDueUtc = DateTime.MinValue;
+				if (IsAvailableReminderCandidateLocked ())
+					updateReminderAvailableDueUtc = DateTime.UtcNow.AddMilliseconds (UpdateAvailableReminderIntervalMs);
+				RecomputeUpdateReminderStateLocked ();
+			}
+			ScheduleUpdateReminderTimer ();
+		}
+
+		private static void OnInstallerReadyForReminders (string installerPath, UpdateCheckResult result)
+		{
+			bool showReady = false;
+			lock (updateReminderLock)
+			{
+				if (updateReminderInstallStarted) return;
+				updateReminderDownloading = false;
+				if (result != null) updateReminderAvailableResult = result;
+				updateReminderReadyInstallerPath = installerPath;
+				updateReminderReadyDueUtc = DateTime.UtcNow.AddMilliseconds (UpdateReadyReminderIntervalMs);
+				RecomputeUpdateReminderStateLocked ();
+				showReady = updateReminderKind == UpdateReminderKind.InstallerReady;
+			}
+			ScheduleUpdateReminderTimer ();
+			if (showReady) ShowReadyUpdateReminderOnUiThread ();
+		}
+
+		private static void OnUpdateInstallStartedForReminders ()
+		{
+			lock (updateReminderLock)
+			{
+				updateReminderInstallStarted = true;
+				updateReminderWaitingForStartupHook = false;
+				updateReminderDownloading = false;
+				updateReminderAvailableResult = null;
+				updateReminderAvailableDueUtc = DateTime.MinValue;
+				updateReminderReadyInstallerPath = null;
+				updateReminderReadyDueUtc = DateTime.MinValue;
+				updateReminderKind = UpdateReminderKind.None;
+				updateReminderNextDueUtc = DateTime.MinValue;
+			}
+			ScheduleUpdateReminderTimer ();
 		}
 		#endregion
 

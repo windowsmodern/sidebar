@@ -122,7 +122,20 @@ namespace WindowsModern.NotificationHistoryTile
 		public NotifyIconInfoType InfoType => (NotifyIconInfoType)(InfoFlags & 0x0F);
 		public NotifyIconInfoOptions InfoOptions => (NotifyIconInfoOptions)(InfoFlags & ~0x0Fu);
 		public bool IsRead { get; set; } = false;
-		/// <summary>获取到的原始 NOTIFYICONDATA 字节（保留 A/W、版本及未解析字段）。</summary>
+		/// <summary>
+		/// 首选图标：发送方应用的原始 ICO 容器（保留全部尺寸帧），为空时再使用 IconPng。
+		/// </summary>
+		public byte [] IconIco { get; set; } = new byte [0];
+		/// <summary>回退图标：由单个 HICON 渲染出的 PNG（例如无法取得原始 ICO 资源时）。</summary>
+		public byte [] IconPng { get; set; } = new byte [0];
+		public bool HasEmbeddedIco => IconIco != null && IconIco.Length > 0;
+		public bool HasEmbeddedPng => IconPng != null && IconPng.Length > 0;
+		public bool HasEmbeddedIcon => HasEmbeddedIco || HasEmbeddedPng;
+		/// <summary>
+		/// Shell32 交给托盘窗口的规范化对象字节。它是 hook 实际观察到的 Unicode 布局，
+		/// 不是调用方原始的 ANSI/Unicode NOTIFYICONDATA：A 入口在进入 WM_COPYDATA 前已由 Shell32 规范化。
+		/// 图标应使用 IconIco/IconPng；不要把这里的 HICON 数值当作本进程句柄。
+		/// </summary>
 		public byte [] BytesNotifyIconData { get; set; } = new byte [0];
 	}
 }

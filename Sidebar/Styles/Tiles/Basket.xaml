@@ -44,12 +44,16 @@
 										  TextBlock.FontSize="{TemplateBinding FontSize}"
 										  TextBlock.FontWeight="{TemplateBinding FontWeight}"
 										  TextBlock.Foreground="{TemplateBinding Foreground}"
+										  TextElement.FontFamily="{TemplateBinding FontFamily}"
+										  TextElement.FontSize="{TemplateBinding FontSize}"
+										  TextElement.FontWeight="{TemplateBinding FontWeight}"
+										  TextElement.Foreground="{TemplateBinding Foreground}"
 										  ></ContentPresenter>
 					</Grid>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
-		<Setter Property="FontFamily" Value="Franklin Gothic Medium" />
+		<Setter Property="FontFamily" Value="Franklin Gothic Medium, Franklin Gothic, Franklin Gothic Book" />
 		<Setter Property="Foreground" Value="White" />
 		<Setter Property="FontSize" Value="24" />
 		<Setter Property="HorizontalContentAlignment" Value="Center"></Setter>

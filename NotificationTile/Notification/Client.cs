@@ -19,6 +19,11 @@ namespace WindowsModern.NotificationHistoryTile
 		private const int DefaultHistoryCapacity = 100;
 		private const int StopTimeoutMs = 3000;
 		private const int ReconnectDelayMs = 50;
+		// Optional icon extension appended by NotifyHook after the normalized object:
+		// [DWORD magic "SBI1"][DWORD payloadLength][payload bytes]. bNone selects ICO or PNG.
+		private const uint IconPayloadMagic = 0x31494253;
+		private const byte IconPayloadPngKind = (byte)'I';
+		private const byte IconPayloadIcoKind = (byte)'C';
 
 		private static readonly DateTime UnixEpoch =
 			new DateTime (1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -412,6 +417,7 @@ namespace WindowsModern.NotificationHistoryTile
 			byte bHWndSizeOf = data [12];
 			byte bUIntSizeOf = data [13];
 			byte bHIconSizeOf = data [14];
+			byte bPayloadKind = data [15];
 			uint dwMessage = BitConverter.ToUInt32 (data, 16);
 
 			if (dwSize != data.Length)
@@ -435,10 +441,12 @@ namespace WindowsModern.NotificationHistoryTile
 				Item = ReadGuid (data, ref offset),
 			};
 
+			// These three strings are NotifyHook's own transport fields and are always UTF-16LE,
+			// independent of whether the originating application called Shell_NotifyIconA or W.
 			nd.Tip = ReadStringW (data, ref offset);
 			nd.Info = ReadStringW (data, ref offset);
 			nd.InfoTitle = ReadStringW (data, ref offset);
-			nd.BytesNotifyIconData = ReadBytesToEnd (data, ref offset);
+			ReadPayloadAfterStrings (data, ref offset, bPayloadKind, nd);
 
 			return nd;
 		}
@@ -511,6 +519,55 @@ namespace WindowsModern.NotificationHistoryTile
 				offset += 2;
 
 			return s;
+		}
+
+		private static void ReadPayloadAfterStrings (byte [] data, ref int offset, byte payloadKind, NotificationData nd)
+		{
+			int remaining = data.Length - offset;
+			if (remaining < 4)
+			{
+				nd.BytesNotifyIconData = ReadBytesToEnd (data, ref offset);
+				return;
+			}
+
+			// The first bytes are always the normalized NOTIFYICONDATA, whose first DWORD is cbSize.
+			// Splitting at cbSize keeps old frames (raw bytes only) and the optional extension separate.
+			uint rawSize = BitConverter.ToUInt32 (data, offset);
+			if (rawSize < 4 || rawSize > (uint)remaining)
+			{
+				nd.BytesNotifyIconData = ReadBytesToEnd (data, ref offset);
+				return;
+			}
+
+			nd.BytesNotifyIconData = new byte [rawSize];
+			Buffer.BlockCopy (data, offset, nd.BytesNotifyIconData, 0, (int)rawSize);
+			int extensionOffset = offset + (int)rawSize;
+			int extensionLength = data.Length - extensionOffset;
+			offset = data.Length;
+			if ((payloadKind != IconPayloadPngKind && payloadKind != IconPayloadIcoKind) || extensionLength < 8) return;
+
+			uint magic = BitConverter.ToUInt32 (data, extensionOffset);
+			if (magic != IconPayloadMagic) return;
+			uint payloadLength = BitConverter.ToUInt32 (data, extensionOffset + 4);
+			if (payloadLength > (uint)(extensionLength - 8)) return;
+			int payloadOffset = extensionOffset + 8;
+			if (payloadKind == IconPayloadPngKind)
+			{
+				if (payloadLength < 8) return;
+				if (data [payloadOffset] != 0x89 || data [payloadOffset + 1] != 0x50 ||
+					data [payloadOffset + 2] != 0x4E || data [payloadOffset + 3] != 0x47) return;
+				nd.IconPng = new byte [payloadLength];
+				Buffer.BlockCopy (data, payloadOffset, nd.IconPng, 0, (int)payloadLength);
+				return;
+			}
+
+			// ICO container: reserved=0, type=1, count>=1, followed by 16-byte directory entries.
+			if (payloadLength < 22) return;
+			if (data [payloadOffset] != 0 || data [payloadOffset + 1] != 0 || data [payloadOffset + 2] != 1 || data [payloadOffset + 3] != 0) return;
+			uint frameCount = (uint)(data [payloadOffset + 4] | (data [payloadOffset + 5] << 8));
+			if (frameCount == 0 || 6UL + frameCount * 16UL > payloadLength) return;
+			nd.IconIco = new byte [payloadLength];
+			Buffer.BlockCopy (data, payloadOffset, nd.IconIco, 0, (int)payloadLength);
 		}
 
 		private static byte [] ReadBytesToEnd (byte [] data, ref int offset)
